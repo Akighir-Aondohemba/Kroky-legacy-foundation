@@ -1,0 +1,18 @@
+{
+  "name": "oelf-website",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Website and management platform for Mr Ororowa Ebiowe Legacy Foundation",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node --no-warnings src/server.js",
+    "dev": "node --no-warnings --watch src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.3",
+    "multer": "^2.5.0"
+  }
+}
