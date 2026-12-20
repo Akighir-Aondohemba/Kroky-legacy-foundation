@@ -1,0 +1,2 @@
+User-agent: *
+Sitemap: https://akighir-aondohemba.github.io/Kroky-legacy-foundation/sitemap.xml

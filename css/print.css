@@ -1,0 +1,21 @@
+/* Receipts and certificates (print-friendly) */
+body{font-family:Georgia,'Times New Roman',serif;color:#1B2423;background:#F4EFE4;margin:0;padding:2rem}
+.doc,.cert{max-width:760px;margin:0 auto;background:#fff;padding:3rem;border-radius:12px;box-shadow:0 10px 40px -15px rgba(0,0,0,.25)}
+.doc header{display:flex;justify-content:space-between;gap:2rem;border-bottom:3px solid #D9A441;padding-bottom:1.5rem;margin-bottom:1.5rem}
+.doc h1{color:#0E3B36;margin:0 0 .5rem}
+.doc header p{margin:0;font-size:.9rem;color:#5C6B68;line-height:1.5}
+.seal{width:84px;height:84px;border-radius:50%;background:#0E3B36;color:#D9A441;display:grid;place-items:center;font-weight:700;letter-spacing:.08em;border:4px double #D9A441;flex:none}
+table{width:100%;border-collapse:collapse;margin-bottom:1.5rem}
+th,td{text-align:left;padding:.7rem;border-bottom:1px solid #E6DDCB}
+th{width:35%;color:#5C6B68;font-weight:normal}
+.sig{margin-top:3rem;border-top:1px solid #999;width:220px;padding-top:.4rem;font-size:.9rem}
+button.noprint{margin-top:2rem;background:#0E3B36;color:#fff;border:0;padding:.8rem 1.5rem;border-radius:999px;font-size:1rem;cursor:pointer}
+.cert{text-align:center;border:12px solid #0E3B36;outline:3px solid #D9A441;outline-offset:-22px;padding:4rem 3rem}
+.cert .seal{margin:0 auto 1.5rem}
+.cert-k{text-transform:uppercase;letter-spacing:.2em;color:#B5542D;font-family:Arial,sans-serif;font-weight:bold;font-size:.85rem}
+.cert h1{font-size:2.6rem;color:#0E3B36;margin:.5rem 0;font-style:italic}
+.cert h2{color:#0E3B36;font-size:1.4rem}
+.cert-d{color:#5C6B68;font-size:.9rem;margin-top:2rem}
+.cert-sig{display:flex;justify-content:space-around;margin-top:3rem}
+.cert-sig span{border-top:1px solid #999;padding-top:.4rem;width:200px;font-size:.85rem}
+@media print{body{background:#fff;padding:0}.doc,.cert{box-shadow:none}.noprint{display:none}}
