@@ -61,6 +61,9 @@ router.get('/', need, (req, res) => {
   const approvedHours = hours.filter((h) => h.approved).reduce((a, h) => a + h.hours, 0);
   const pastEvents = db.prepare("SELECT id,title,starts FROM events WHERE starts <= datetime('now') ORDER BY starts DESC LIMIT 20").all();
   const rsvps = db.prepare("SELECT r.*, ev.title, ev.starts FROM rsvps r JOIN events ev ON ev.id=r.event_id WHERE r.email=? COLLATE NOCASE AND ev.starts >= datetime('now') ORDER BY ev.starts").all(e);
+  const needVols = db.prepare(`SELECT * FROM events WHERE needs_volunteers=1 AND starts >= datetime('now')
+     AND id NOT IN (SELECT event_id FROM rsvps WHERE email=? COLLATE NOCASE) ORDER BY starts LIMIT 6`).all(e);
+  const years = [...new Set(gifts.map((g) => String(g.paid_at).slice(0, 4)))];
   const latest = db.prepare('SELECT slug,title,created FROM posts WHERE published=1 ORDER BY created DESC LIMIT 3').all();
 
   res.send(layout(req, { title: 'My account', body: `
@@ -71,7 +74,7 @@ ${pageHead('My account', `Hello, ${esc(req.user.name.split(' ')[0])}.`, 'Thank y
   <div class="panel"><h3>My giving</h3>
     ${gifts.length ? `<table class="tbl"><thead><tr><th>Date</th><th>Fund</th><th>Amount</th><th></th></tr></thead><tbody>${gifts.map((g) => `<tr><td>${fmtDate(g.paid_at)}</td><td>${esc(g.campaign || 'General')}${g.frequency === 'monthly' ? ' <span class="chip">Monthly</span>' : ''}${g.mode === 'demo' ? ' <span class="chip">Demo</span>' : ''}</td><td>${naira(g.amount)}</td><td><a href="/receipt/${esc(g.ref)}" target="_blank">Receipt</a></td></tr>`).join('')}</tbody></table>`
       : `<p class="muted">No gifts yet with ${esc(e)}. Gifts made with this email appear here automatically.</p>`}
-    <p style="margin-top:1rem"><a class="btn btn-gold btn-sm" href="/donate">Give again</a></p></div>
+    <p style="margin-top:1rem"><a class="btn btn-gold btn-sm" href="/donate">Give again</a>${years.map((y) => ` <a class="btn btn-outline btn-sm" href="/account/statement/${y}" target="_blank">${y} giving statement</a>`).join('')}</p></div>
 
   ${sponsored.length ? `<div class="panel"><h3>Students I sponsor</h3>${sponsored.map((s) => `<div class="sp"><b>${esc(s.public_alias || 'Scholar')}</b> · ${esc(s.level)} · ${esc(s.lga)}
     ${updates(s.id).map((u) => `<div class="update"><small>${fmtDate(u.created)}</small>${paras(u.body)}</div>`).join('') || '<p class="muted">The first termly update will appear here.</p>'}</div>`).join('')}</div>` : ''}
@@ -80,6 +83,9 @@ ${pageHead('My account', `Hello, ${esc(req.user.name.split(' ')[0])}.`, 'Thank y
     <ul class="past">${mentees.map((m) => `<li><b>${esc(m.name.split(' ')[0])}</b> · ${esc(m.level)} · ${esc(m.school)} (${esc(m.lga)})</li>`).join('')}</ul></div>` : ''}
 
   <div class="panel"><h3>Volunteering</h3>
+    ${needVols.length ? `<h4 class="sub">Outreach days that need volunteers</h4><div class="vol-days">${needVols.map((v) => `<form method="post" action="/account/volunteer/${v.id}" class="vol-day">
+      <div><b>${esc(v.title)}</b><span>${fmtDate(v.starts, { weekday: 'short', day: 'numeric', month: 'short' })}${v.location ? ' · ' + esc(v.location) : ''}</span></div>
+      <button class="btn btn-gold btn-sm">I'll volunteer</button></form>`).join('')}</div>` : ''}
     ${rsvps.length ? `<p><b>Upcoming:</b> ${rsvps.map((r) => `${esc(r.title)} (${fmtDate(r.starts, { day: 'numeric', month: 'short' })})`).join(', ')}</p>` : ''}
     ${hours.length ? `<table class="tbl"><thead><tr><th>Date</th><th>Activity</th><th>Hours</th><th>Status</th></tr></thead><tbody>${hours.map((h) => `<tr><td>${fmtDate(h.created)}</td><td>${esc(h.event || h.activity)}</td><td>${h.hours}</td><td>${h.approved ? '✅ Approved' : 'Pending'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Log the hours you give at outreach days, and download a certificate once they are approved.</p>'}
     <form method="post" action="/account/hours" class="fields mini" style="margin-top:1rem">
@@ -93,6 +99,30 @@ ${pageHead('My account', `Hello, ${esc(req.user.name.split(' ')[0])}.`, 'Thank y
   ${latest.length ? `<div class="panel"><h3>Latest impact updates</h3><ul class="past">${latest.map((p) => `<li><a href="/stories/${esc(p.slug)}">${esc(p.title)}</a> · ${fmtDate(p.created)}</li>`).join('')}</ul></div>` : ''}
   <form method="post" action="/account/logout"><button class="btn btn-outline btn-sm">Sign out</button></form>
 </div></section>` }));
+});
+
+router.post('/volunteer/:id', need, (req, res) => {
+  const ev = db.prepare("SELECT * FROM events WHERE id=? AND starts >= datetime('now')").get(Number(req.params.id));
+  if (!ev) { flash(res, 'That event is no longer open.', 'err'); return res.redirect('/account'); }
+  if (!db.prepare('SELECT 1 FROM rsvps WHERE event_id=? AND email=? COLLATE NOCASE').get(ev.id, req.user.email))
+    db.prepare('INSERT INTO rsvps (event_id,name,email,phone,volunteer) VALUES (?,?,?,?,1)').run(ev.id, req.user.name, req.user.email, req.user.phone || '');
+  flash(res, `Thank you! You're down as a volunteer for ${ev.title}.`);
+  res.redirect('/account');
+});
+
+router.get('/statement/:year', need, (req, res) => {
+  const y = String(req.params.year).replace(/\D/g, '').slice(0, 4);
+  const gifts = db.prepare(`SELECT d.*, c.title campaign FROM donations d LEFT JOIN campaigns c ON c.id=d.campaign_id
+    WHERE d.email=? COLLATE NOCASE AND d.status='success' AND substr(d.paid_at,1,4)=? ORDER BY d.paid_at`).all(req.user.email, y);
+  if (!gifts.length) return res.redirect('/account');
+  const total = gifts.reduce((a, g) => a + g.amount, 0);
+  res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${y} Giving Statement</title><link rel="stylesheet" href="/css/print.css"></head><body>
+<div class="doc"><header><div><h1>${y} Giving Statement</h1><p>${esc(config.orgName)}<br>CAC IT No. 9970709<br>${esc(config.address)}</p></div><div class="seal">OELF</div></header>
+<p><b>${esc(req.user.name)}</b> (${esc(req.user.email)})</p>
+<table><tr><th>Date</th><th>Receipt</th><th>Fund</th><th>Amount</th></tr>${gifts.map((g) => `<tr><td>${fmtDate(g.paid_at)}</td><td>${esc(g.ref)}</td><td>${esc(g.campaign || 'General')}${g.mode === 'demo' ? ' (demo)' : ''}</td><td>${naira(g.amount)}</td></tr>`).join('')}
+<tr><th colspan="3">Total given in ${y}</th><th>${naira(total)}</th></tr></table>
+<p>Thank you for your generosity. All income is applied solely to the objectives of the Foundation, as set out in its constitution.</p>
+<p class="sig">For: Board of Trustees</p><button onclick="print()" class="noprint">Print / Save as PDF</button></div></body></html>`);
 });
 
 router.post('/hours', need, (req, res) => {

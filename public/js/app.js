@@ -53,7 +53,7 @@
     if (!document.body.dataset.static) document.getElementById('donateForm').addEventListener('submit', () => { btn.disabled = true; btn.textContent = 'Redirecting to secure payment…'; });
   }
 
-  // Impact map (Leaflet + OpenStreetMap)
+  // Impact map (Leaflet + OpenStreetMap) with coloured pins and type-of-work filters
   const map = document.getElementById('map');
   if (map) {
     const init = () => {
@@ -61,17 +61,38 @@
       const places = JSON.parse(map.dataset.places || '[]');
       const m = L.map(map, { scrollWheelZoom: false }).setView([4.75, 6.1], 9);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(m);
-      const icon = L.divIcon({ className: 'pin', html: '<span style="display:block;width:22px;height:22px;border-radius:50% 50% 50% 0;background:#D9A441;border:3px solid #0E3B36;transform:rotate(-45deg)"></span>', iconSize: [22, 22], iconAnchor: [11, 22] });
-      const pts = places.map((p) => {
-        const mk = L.marker([p.lat, p.lng], { icon }).addTo(m);
+      const pin = (c) => L.divIcon({ className: 'pin', html: `<span style="display:block;width:22px;height:22px;border-radius:50% 50% 50% 0;background:${c};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transform:rotate(-45deg)"></span>`, iconSize: [22, 22], iconAnchor: [11, 22] });
+      const markers = places.map((p) => {
+        const mk = L.marker([p.lat, p.lng], { icon: pin(p.color || '#D9A441') }).addTo(m);
         const div = document.createElement('div'); const b = document.createElement('b'); b.textContent = p.name; div.append(b);
-        if (p.note) { div.append(document.createElement('br'), document.createTextNode(p.note)); }
-        mk.bindPopup(div); return [p.lat, p.lng];
+        const meta = [p.category, p.lga].filter(Boolean).join(' · ');
+        if (meta) div.append(document.createElement('br'), document.createTextNode(meta));
+        if (p.note) div.append(document.createElement('br'), document.createTextNode(p.note));
+        mk.bindPopup(div); return { mk, p };
       });
-      if (pts.length > 1) m.fitBounds(pts, { padding: [40, 40] });
+      const fit = (list) => { if (list.length > 1) m.fitBounds(list.map((x) => [x.p.lat, x.p.lng]), { padding: [40, 40], maxZoom: 12 }); else if (list.length) m.setView([list[0].p.lat, list[0].p.lng], 11); };
+      fit(markers);
+      document.addEventListener('mapfilter', (e) => {
+        const cat = e.detail;
+        fit(markers.filter(({ mk, p }) => { const on = !cat || p.category === cat; on ? mk.addTo(m) : mk.remove(); return on; }));
+      });
     };
     init();
+    // The list filter works even if the map library fails to load
+    document.querySelectorAll('.map-filters button').forEach((btn) => btn.addEventListener('click', () => {
+      const cat = btn.dataset.cat;
+      document.querySelectorAll('.map-filters button').forEach((x) => x.classList.toggle('on', x === btn));
+      document.querySelectorAll('.placelist li').forEach((li) => { li.hidden = !!cat && li.dataset.cat !== cat; });
+      document.dispatchEvent(new CustomEvent('mapfilter', { detail: cat }));
+    }));
   }
+
+  // Copy buttons (staff dashboard)
+  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    const el = document.querySelector(b.dataset.copy);
+    try { await navigator.clipboard.writeText(el.value || el.textContent); } catch { el.select(); document.execCommand('copy'); }
+    const t = b.textContent; b.textContent = 'Copied ✓'; setTimeout(() => { b.textContent = t; }, 1600);
+  }));
 
   // Pre-select the fund from links like donate?campaign=flood-relief (needed on the static site)
   const fundSel = document.getElementById('d-fund'), qs = new URLSearchParams(location.search);

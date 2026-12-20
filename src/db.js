@@ -57,6 +57,28 @@ CREATE TABLE IF NOT EXISTS places (id INTEGER PRIMARY KEY, name TEXT NOT NULL, l
 CREATE TABLE IF NOT EXISTS documents (id INTEGER PRIMARY KEY, title TEXT NOT NULL, file TEXT NOT NULL, category TEXT, year TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
 `);
 
+
+// ---- Migrations: safe on an existing database (only adds what is missing) ----
+const hasCol = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some((r) => r.name === c);
+const addCol = (t, c, def) => { if (!hasCol(t, c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`); };
+addCol('places', 'category', "TEXT DEFAULT 'Education'");
+addCol('places', 'lga', 'TEXT');
+addCol('people', 'lga', 'TEXT');
+addCol('people', 'capacity', 'INTEGER DEFAULT 2');
+addCol('people', 'pref_level', 'TEXT');
+addCol('tributes', 'photo', 'TEXT');
+addCol('donations', 'source', 'TEXT');
+db.exec(`
+CREATE TABLE IF NOT EXISTS translations (lang TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (lang, key));
+CREATE TABLE IF NOT EXISTS alert_subscribers (
+  phone TEXT PRIMARY KEY, name TEXT, lga TEXT, active INTEGER DEFAULT 1, created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS alerts (
+  id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, level TEXT DEFAULT 'info', lga TEXT,
+  on_site INTEGER DEFAULT 1, sent INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS page_views (
+  day TEXT NOT NULL, path TEXT NOT NULL, source TEXT NOT NULL, views INTEGER DEFAULT 0, PRIMARY KEY (day, path, source));
+`);
+
 // ---- First-run data: only facts from the CAC documents; everything else is added by staff in /admin ----
 if (!db.prepare('SELECT 1 FROM campaigns LIMIT 1').get()) {
   const c = db.prepare('INSERT INTO campaigns (slug,title,summary,body,goal,featured) VALUES (?,?,?,?,?,?)');
@@ -72,8 +94,8 @@ if (!db.prepare('SELECT 1 FROM campaigns LIMIT 1').get()) {
   s.run('families', 'Families given relief', 0, '', 3);
   s.run('communities', 'Communities reached', 0, '', 4);
 
-  db.prepare('INSERT INTO places (name,lat,lng,note) VALUES (?,?,?,?)')
-    .run('Foundation office, Yenagoa', 4.9267, 6.2676, 'Registered office, off Opolo–Elebele Road');
+  db.prepare('INSERT INTO places (name,lat,lng,note,category,lga) VALUES (?,?,?,?,?,?)')
+    .run('Foundation office, Yenagoa', 4.9267, 6.2676, 'Registered office, off Opolo–Elebele Road', 'Office', 'Yenagoa');
 
   const d = db.prepare('INSERT INTO documents (title,file,category,year) VALUES (?,?,?,?)');
   d.run('CAC Certificate of Incorporation', '/docs/cac-certificate-of-incorporation.pdf', 'Registration', '2026');

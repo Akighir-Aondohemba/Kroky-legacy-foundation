@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const db = require('./db');
+const features = require('./features');
 
 // ---------------- Configuration (set these as environment variables when deploying) ----------------
 const config = {
@@ -97,6 +98,11 @@ const T = {
     cta_support: 'Support a student', cta_apply: 'Apply for a scholarship',
     appeal: 'Flood season is here. Help riverine families in Bayelsa with relief supplies.', appeal_cta: 'Give to the Flood Relief Fund →',
     news_title: 'Get stories of impact in your inbox.', subscribe: 'Subscribe',
+    greeting: 'Welcome', h_story: 'A family\'s gratitude, turned into opportunity.', h_programmes: 'Five programmes, one purpose.',
+    h_trust: 'How your gift travels.', h_stories: 'News from the Foundation.', h_events: 'Join us at our next events.',
+    h_involved: 'There\'s a place for you here.', h_legacy: 'Memories of Mr Ororowa Ebiowe.', h_donate: 'Your gift keeps a child in school.',
+    h_alerts: 'Get flood alerts and relief updates on WhatsApp.', alerts_cta: 'Get WhatsApp alerts',
+    footer_tag: 'A not-for-profit, non-political organisation providing educational and humanitarian support to the less privileged.',
   },
   pcm: {
     nav_story: 'Our Story', nav_programmes: 'Wetin We Dey Do', nav_scholarships: 'Scholarship', nav_stories: 'Gist',
@@ -107,9 +113,33 @@ const T = {
     cta_support: 'Support one student', cta_apply: 'Apply for scholarship',
     appeal: 'Flood season don come. Help families for Bayelsa riverine communities with relief.', appeal_cta: 'Give to Flood Relief Fund →',
     news_title: 'Make we dey send you gist of wetin we dey do.', subscribe: 'Join',
+    greeting: 'How far!', h_story: 'Family gratitude wey we turn to opportunity.', h_programmes: 'Five programmes, one purpose.',
+    h_trust: 'How your money dey waka.', h_stories: 'Gist from di Foundation.', h_events: 'Come join us for our next events.',
+    h_involved: 'Space dey for you here.', h_legacy: 'Memories of Mr Ororowa Ebiowe.', h_donate: 'Your support dey keep pikin for school.',
+    h_alerts: 'Get flood alert and relief update for WhatsApp.', alerts_cta: 'Get WhatsApp alert',
+    footer_tag: 'We be non-profit, non-political organisation wey dey support people wey no get, for education and humanitarian matter.',
   },
 };
-const t = (req, k) => (T[req.lang] || T.en)[k] ?? T.en[k] ?? k;
+// Ijaw (Izon) text is entered by staff in /admin/languages with a native speaker; there are no built-in guesses.
+T.ijo = {};
+const LANGS = { en: 'English', pcm: 'Pidgin', ijo: 'Izon' };
+const LANG_KEYS = Object.keys(T.en);
+let overrides = null; // cached staff translations: { lang: { key: value } }
+function loadOverrides() {
+  overrides = { en: {}, pcm: {}, ijo: {} };
+  for (const r of db.prepare('SELECT lang,key,value FROM translations').all()) if (overrides[r.lang]) overrides[r.lang][r.key] = r.value;
+}
+function resetTranslations() { overrides = null; }
+// A language is offered once its main headline exists (Ijaw only after staff add it).
+function availableLangs() {
+  if (!overrides) loadOverrides();
+  return Object.keys(LANGS).filter((l) => l === 'en' || (overrides[l].hero_title || T[l].hero_title));
+}
+const t = (req, k) => {
+  if (!overrides) loadOverrides();
+  const l = req.lang || 'en';
+  return overrides[l]?.[k] || T[l]?.[k] || overrides.en[k] || T.en[k] || k;
+};
 
 // ---------------- Layout ----------------
 const icons = {
@@ -144,7 +174,7 @@ function layout(req, { title, description, body, active = '', head = '', bodyCla
   const featured = db.prepare('SELECT slug FROM campaigns WHERE featured=1 AND active=1 LIMIT 1').get();
   const pageTitle = title ? `${title} | ${config.orgName}` : `${config.orgName} | Education & Humanitarian Support, Bayelsa`;
   return `<!DOCTYPE html>
-<html lang="${req.lang === 'pcm' ? 'pcm' : 'en'}">
+<html lang="${{ pcm: 'pcm', ijo: 'ijo' }[req.lang] || 'en'}">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(pageTitle)}</title>
@@ -159,6 +189,7 @@ ${head}${analytics}
 </head>
 <body class="${esc(bodyClass)}"${config.staticMode ? ` data-static="1" data-wa="${esc(config.phone.replace(/\D/g, ''))}" data-email="${esc(config.email)}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
+${(() => { const al = features.activeAlert(); return al ? `<div class="site-alert site-alert-${esc(al.level)}" role="alert"><b>${al.level === 'urgent' ? '⚠️ ' : '📢 '}${esc(al.title)}</b> <span>${esc(al.body.length > 140 ? al.body.slice(0, 140) + '…' : al.body)}</span> <a href="/alerts">More →</a></div>` : ''; })()}
 ${featured ? `<div class="appeal" role="region" aria-label="Current appeal">🌊 ${L('appeal')} <a href="/campaigns/${esc(featured.slug)}">${L('appeal_cta')}</a></div>` : ''}
 <header>
   <nav class="nav wrap" aria-label="Main">
@@ -166,8 +197,8 @@ ${featured ? `<div class="appeal" role="region" aria-label="Current appeal">🌊
     <ul id="menu">${nav.map(([h, k, a]) => `<li><a href="${h}"${active === a ? ' aria-current="page"' : ''}>${L(k)}</a></li>`).join('')}
       ${config.staticMode ? '' : `<li class="menu-extra"><a href="${req.user ? '/account' : '/account/login'}">${req.user ? L('account') : L('signin')}</a></li>`}</ul>
     <div class="nav-cta">
-      ${config.staticMode ? '' : `<form method="post" action="/lang" class="lang"><input type="hidden" name="back" value="${esc(req.originalUrl)}">
-        <button name="lang" value="${req.lang === 'pcm' ? 'en' : 'pcm'}" title="Change language">${req.lang === 'pcm' ? 'English' : 'Pidgin'}</button></form>
+      ${config.staticMode ? '' : `${availableLangs().length > 1 ? `<details class="langdd"><summary aria-label="Language: ${LANGS[req.lang] || 'English'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg>${{ en: 'EN', pcm: 'PCM', ijo: 'IZN' }[req.lang] || 'EN'}</summary>
+        <form method="post" action="/lang" class="lang" aria-label="Language"><input type="hidden" name="back" value="${esc(req.originalUrl)}">${availableLangs().map((l) => `<button name="lang" value="${l}"${l === (req.lang || 'en') ? ' aria-pressed="true"' : ''}>${LANGS[l]}</button>`).join('')}</form></details>` : ''}
       <a href="${req.user ? '/account' : '/account/login'}" class="acct" aria-label="${req.user ? L('account') : L('signin')}" title="${req.user ? L('account') : L('signin')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>`}
       <a href="/donate" class="btn btn-gold">${L('donate')}</a>
       <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
@@ -191,12 +222,12 @@ ${body}
     <div class="foot">
       <div>
         <span class="brand-name" style="color:#fff;font-size:1.2rem">Mr Ororowa Ebiowe<small style="color:var(--gold)">Legacy Foundation</small></span>
-        <p style="margin-top:1rem;max-width:34ch">A not-for-profit, non-political organisation providing educational and humanitarian support to the less privileged.</p>
+        <p style="margin-top:1rem;max-width:34ch">${L('footer_tag')}</p>
         ${socials ? `<div class="socials">${socials}</div>` : ''}
         ${config.whatsappChannel ? `<p style="margin-top:1rem"><a class="wa-channel" href="${esc(config.whatsappChannel)}" target="_blank" rel="noopener">Follow our WhatsApp channel for flood alerts →</a></p>` : ''}
       </div>
       <div><h4>Explore</h4><ul><li><a href="/about">Our story</a></li><li><a href="/legacy">Legacy wall</a></li><li><a href="/programmes">Programmes</a></li><li><a href="/stories">Stories</a></li><li><a href="/impact">Impact map</a></li><li><a href="/transparency">Transparency hub</a></li></ul></div>
-      <div><h4>Act</h4><ul><li><a href="/donate">Donate</a></li><li><a href="/sponsor">Sponsor a student</a></li><li><a href="/scholarships">Apply for a scholarship</a></li>${config.staticMode ? '' : '<li><a href="/scholarships/track">Track an application</a></li>'}<li><a href="/get-involved">Volunteer or mentor</a></li><li><a href="/events">Events</a></li></ul></div>
+      <div><h4>Act</h4><ul><li><a href="/donate">Donate</a></li><li><a href="/sponsor">Sponsor a student</a></li><li><a href="/scholarships">Apply for a scholarship</a></li>${config.staticMode ? '' : '<li><a href="/scholarships/track">Track an application</a></li>'}<li><a href="/get-involved">Volunteer or mentor</a></li><li><a href="/events">Events</a></li><li><a href="/alerts">WhatsApp flood alerts</a></li></ul></div>
       <div><h4>Registration</h4><ul><li>CAC IT No. 9970709</li><li>Incorporated Trustee</li><li>Registered 28 Oct 2026</li><li>Yenagoa, Bayelsa State</li></ul></div>
     </div>
     <div class="legal"><span>© ${new Date().getFullYear()} ${esc(config.orgName)}. All rights reserved.</span><span><a href="/privacy">Privacy policy</a> · <a href="/safeguarding">Safeguarding policy</a>${config.staticMode ? '' : ' · <a href="/admin">Staff</a>'}</span></div>
@@ -215,5 +246,5 @@ const pageHead = (eyebrow, title, lead = '') => `<section class="page-head"><div
 module.exports = {
   config, esc, naira, paras, fmtDate, slugify, code, digits, clip, isEmail,
   hashPassword, checkPassword, safeEqual, startSession, endSession, loadSession, flash,
-  layout, pageHead, icon, t,
+  layout, pageHead, icon, t, LANGS, LANG_KEYS, T, availableLangs, resetTranslations,
 };

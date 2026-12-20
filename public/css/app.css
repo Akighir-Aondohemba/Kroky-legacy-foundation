@@ -244,3 +244,60 @@ body.admin .news,body.admin .wa,body.admin .appeal{display:none}
 .send-dialog p{color:var(--muted);margin:.5rem 0 1rem}
 .send-dialog pre{white-space:pre-wrap;font-family:var(--sans);font-size:.88rem;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:1rem;max-height:220px;overflow:auto}
 .send-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin:1.2rem 0 .8rem}
+
+/* ---- Phase 3 additions ---- */
+/* Language dropdown */
+.langdd{position:relative}
+.langdd summary{list-style:none;display:flex;align-items:center;gap:.35rem;height:42px;padding:0 .8rem;border:1.5px solid var(--line);border-radius:999px;font-weight:700;font-size:.8rem;color:var(--river);cursor:pointer}
+.langdd summary::-webkit-details-marker{display:none}
+.langdd summary svg{width:17px;height:17px}
+.langdd[open] summary,.langdd summary:hover{border-color:var(--river)}
+.langdd .lang{position:absolute;right:0;top:calc(100% + 6px);background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:.4rem;display:grid;min-width:140px;z-index:60}
+.langdd .lang button{border:0;border-radius:10px;text-align:left;padding:.6rem .8rem;font-size:.92rem}
+.langdd .lang button:hover{background:var(--cream)}
+.langdd .lang button[aria-pressed="true"]{background:var(--river);color:#fff}
+.brand svg{flex:none}
+/* Site-wide WhatsApp alert banner */
+.site-alert{background:#0A2A26;color:#fff;text-align:center;padding:.6rem 1rem;font-size:.92rem}
+.site-alert-urgent{background:#9B1C1C}
+.site-alert a{color:var(--gold-soft);font-weight:700}
+.site-alert span{opacity:.9}
+.alert-item{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--mangrove);border-radius:14px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+.alert-item.alert-urgent{border-left-color:#9B1C1C}
+.alert-item small{color:var(--muted);font-weight:700}
+.alert-item h3{margin:.3rem 0 .4rem;font-size:1.15rem}
+.channel{border-top:5px solid #25D366}
+/* Impact map filters */
+.map-filters{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.map-filters button{display:inline-flex;align-items:center;gap:.45rem;padding:.45rem 1rem;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font:inherit;font-weight:600;font-size:.88rem;cursor:pointer}
+.map-filters button.on{background:var(--river);color:#fff;border-color:var(--river)}
+.map-filters i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.placelist .dot{width:14px;height:14px;border-radius:50%;flex:none;margin-top:.3rem}
+/* Volunteer days */
+.sub{font-family:var(--sans);font-size:.95rem;margin:.6rem 0}
+.vol-days{display:grid;gap:.6rem;margin-bottom:1.2rem}
+.vol-day{display:flex;justify-content:space-between;align-items:center;gap:1rem;background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:.8rem 1rem}
+.vol-day span{display:block;font-size:.85rem;color:var(--muted)}
+/* Mentor suggestions */
+.match{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--line)}
+.match small{color:var(--muted)}
+.match span{display:block;font-size:.83rem;color:var(--clay);font-weight:600}
+/* Legacy wall photos */
+.tribute img{width:100%;border-radius:10px;margin-bottom:.9rem}
+.tribute-photo{max-width:260px;border-radius:12px;margin-bottom:.8rem}
+/* Transparency groups */
+.doc-h{font-size:1.4rem;margin:2.2rem 0 1rem}
+.doc-h:first-child{margin-top:0}
+.doc-empty{padding:1.2rem;text-align:left}
+/* Analytics sparkline and language table */
+.spark{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:.5rem}
+.spark span{flex:1;max-width:28px;background:var(--mangrove);border-radius:3px 3px 0 0;min-width:3px}
+.spark span:hover{background:var(--gold)}
+.lang-tbl textarea{min-height:56px;font-size:.88rem}
+.lang-tbl td:nth-child(2){max-width:240px;font-size:.88rem;color:var(--muted)}
+.admin-main code{background:#EFE6D3;padding:.1rem .35rem;border-radius:5px;font-size:.85em}
+[hidden]{display:none!important}
+.langdd{border:0;padding:0}
+.langdd summary::after{content:none}
+.langdd summary svg{flex:none}
+@media (max-width:640px){.langdd summary{padding:0 .6rem;gap:.25rem}}

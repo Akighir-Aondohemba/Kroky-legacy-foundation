@@ -33,7 +33,7 @@ const fileFor = (u) => (u.endsWith('.ics') || u.endsWith('.xml') || u.endsWith('
   const get = async (u) => { const r = await fetch(`http://127.0.0.1:${port}${u}`, { redirect: 'manual' }); return { status: r.status, body: await r.text() }; };
 
   const pages = ['/', '/about', '/legacy', '/programmes', '/scholarships', '/donate', '/sponsor', '/stories', '/events', '/impact',
-    '/transparency', '/get-involved', '/contact', '/privacy', '/safeguarding', '/sitemap.xml',
+    '/transparency', '/get-involved', '/contact', '/alerts', '/privacy', '/safeguarding', '/sitemap.xml',
     ...db.prepare('SELECT slug FROM posts WHERE published=1').all().map((p) => '/stories/' + p.slug),
     ...db.prepare('SELECT slug FROM campaigns WHERE active=1').all().map((c) => '/campaigns/' + c.slug),
     ...db.prepare('SELECT id FROM events').all().map((e) => `/events/${e.id}.ics`)];

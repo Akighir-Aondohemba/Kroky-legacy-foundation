@@ -50,7 +50,7 @@ app.use('/media', express.static(path.join(DATA_DIR, 'media'), { maxAge: '30d' }
 
 app.use((req, res, next) => {
   loadSession(req);
-  req.lang = req.cookies.lang === 'pcm' ? 'pcm' : 'en';
+  req.lang = ['pcm', 'ijo'].includes(req.cookies.lang) ? req.cookies.lang : 'en';
   if (req.cookies.flash) { try { req.flash = JSON.parse(req.cookies.flash); } catch {} res.clearCookie('flash'); }
   next();
 });
@@ -60,7 +60,7 @@ app.use('/admin', require('./admin'));
 app.use('/', require('./public'));
 
 app.get('/sitemap.xml', (req, res) => {
-  const urls = ['/', '/about', '/legacy', '/programmes', '/scholarships', '/donate', '/sponsor', '/stories', '/events', '/impact', '/transparency', '/get-involved', '/contact',
+  const urls = ['/', '/about', '/legacy', '/programmes', '/scholarships', '/donate', '/sponsor', '/stories', '/events', '/impact', '/transparency', '/get-involved', '/contact', '/alerts',
     ...db.prepare('SELECT slug FROM posts WHERE published=1').all().map((p) => '/stories/' + p.slug),
     ...db.prepare('SELECT slug FROM campaigns WHERE active=1').all().map((c) => '/campaigns/' + c.slug)];
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${config.baseUrl}${u}</loc></url>`).join('')}</urlset>`);

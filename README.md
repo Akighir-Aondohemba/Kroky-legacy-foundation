@@ -47,6 +47,21 @@ Until a Paystack key is added, donations run in **demo mode**: they are recorded
 
 Also: an **English / Nigerian Pidgin** language switch, a newsletter sign-up, a WhatsApp chat button, an optional WhatsApp channel link, optional Plausible or Google Analytics, a sitemap and robots.txt.
 
+### Phase 3 features
+| Feature | Where | Notes |
+|---|---|---|
+| Transparency hub | `/transparency` | Grouped: audited accounts, annual reports, registration, governance. Upload PDFs in Admin → Documents |
+| Donor dashboard | `/account` | Giving history, receipts, **yearly giving statement**, sponsored-student updates, latest stories |
+| Impact map | `/impact` | Pins coloured by type of work (education, flood relief, health, youth, culture), filters, LGA count. Add pins in Admin → Impact & map |
+| Volunteer portal | `/account`, `/events` | One-click sign-up for outreach days that need volunteers, hour logging, approval, certificate |
+| Languages | Language menu | English, Pidgin and **Izon (Ijaw)**. Edit text in Admin → Languages. Izon appears once its headline is filled in by a native speaker |
+| Legacy wall | `/legacy` | Tributes with an optional photo, which stays private until approved |
+| Mentor matching | Admin → Mentor matching | Mentors give field, LGA, preferred level and capacity. Suggestions are ranked by career field found in the student's story, LGA, level and free places. One-click assign. Students see their mentor on the tracker |
+| WhatsApp alerts | `/alerts`, Admin → WhatsApp alerts | Opt-in sign-up by LGA, STOP/unsubscribe, a site-wide banner for 14 days, an alert archive, copy-to-channel, a CSV for WhatsApp Business broadcast lists, one-by-one wa.me links, and optional **automatic sending** through the WhatsApp Cloud API |
+| Appeal analytics | Admin → Appeal performance | Views, gifts, amount raised and conversion per appeal and per channel (WhatsApp, Facebook, direct…), with no cookies. Share links are tagged automatically; add `?utm_source=radio` etc. to your own links. With Plausible or GA, donations are also sent as conversion events |
+
+**Automatic WhatsApp sending (optional):** create a Meta Business account and a WhatsApp Business number in the WhatsApp Cloud API, and get a message template approved (for example `flood_alert`, with the body "{{1}}"). Then set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_TEMPLATE` on Render. Without them, staff broadcast through the channel, a broadcast list or the one-by-one links.
+
 ### Accounts (`/account`)
 One account for donors, sponsors, volunteers and mentors:
 - **Donor dashboard**: total given, giving history, receipts, latest impact stories
@@ -127,4 +142,5 @@ data/             database, uploaded images and private applicant documents (cre
 - All user content is escaped, so no HTML or script injection is possible.
 - Applicants' documents are stored outside the public folder and only staff can download them.
 - Tributes are moderated, and sponsorship profiles use aliases. CSV exports guard against spreadsheet formula injection.
+- Tribute photos are kept outside the public folder until staff approve them. Visit counting stores no cookies, IP addresses or personal data, and ignores bots.
 - Not yet included: sending emails automatically (e.g. password-reset links and receipt emails). Staff can reset passwords from the dashboard. Add an email provider (Brevo, Resend or Mailgun) if you want automatic emails.

@@ -6,7 +6,10 @@ const crypto = require('node:crypto');
 const multer = require('multer');
 const db = require('./db');
 const pay = require('./payments');
-const { config, esc, naira, fmtDate, slugify, clip, layout, flash, safeEqual, startSession, endSession, hashPassword } = require('./lib');
+const { config, esc, naira, paras, fmtDate, slugify, clip, layout, flash, safeEqual, startSession, endSession, hashPassword, LANGS, LANG_KEYS, T, resetTranslations } = require('./lib');
+const F = require('./features');
+const LGAS = ['Brass', 'Ekeremor', 'Kolokuma/Opokuma', 'Nembe', 'Ogbia', 'Sagbama', 'Southern Ijaw', 'Yenagoa', 'Outside Bayelsa'];
+const PLACE_CATS = ['Education', 'Flood relief', 'Health', 'Youth', 'Culture', 'Office'];
 
 const router = express.Router();
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
@@ -24,7 +27,8 @@ const mediaUpload = multer({
 const STATUSES = ['Received', 'Under review', 'Shortlisted', 'Interview', 'Awarded', 'Not selected'];
 const TABS = [['', 'Overview'], ['applications', 'Scholarships'], ['donations', 'Donations'], ['campaigns', 'Campaigns'], ['posts', 'Stories'],
   ['events', 'Events'], ['people', 'Volunteers & partners'], ['hours', 'Hours'], ['tributes', 'Tributes'], ['messages', 'Messages'],
-  ['impact', 'Impact & map'], ['documents', 'Documents'], ['subscribers', 'Subscribers'], ['users', 'Accounts']];
+  ['impact', 'Impact & map'], ['documents', 'Documents'], ['subscribers', 'Subscribers'], ['users', 'Accounts'],
+  ['matching', 'Mentor matching'], ['alerts', 'WhatsApp alerts'], ['analytics', 'Appeal performance'], ['languages', 'Languages']];
 
 const back = (res, tab, msg) => { if (msg) flash(res, msg); res.redirect('/admin/' + tab); };
 const sel = (list, v) => list.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
@@ -94,6 +98,7 @@ router.get('/applications/:id', (req, res, next) => {
   const a = db.prepare('SELECT * FROM applications WHERE id=?').get(Number(req.params.id));
   if (!a) return next();
   const mentors = db.prepare("SELECT id,name,skills FROM people WHERE kind='mentor' ORDER BY name").all();
+  const suggestions = a.mentor_id ? [] : F.suggestMentors(a);
   const ups = db.prepare('SELECT * FROM student_updates WHERE application_id=? ORDER BY created DESC').all(a.id);
   const sponsors = db.prepare("SELECT name,email,amount,frequency,paid_at FROM donations WHERE application_id=? AND status='success'").all(a.id);
   res.send(page(req, 'applications', `<p><a href="/admin/applications">← All applications</a></p><h1>${esc(a.name)} <small>${esc(a.ref)}</small></h1>
@@ -117,6 +122,9 @@ router.get('/applications/:id', (req, res, next) => {
       <form class="panel" method="post" action="/admin/applications/${a.id}/update"><h3>Termly progress update</h3><p class="muted">Shown to the student's sponsors in their accounts and on the applicant's tracker.</p>
         <textarea name="body" required placeholder="e.g. Passed first-term exams with distinction in Mathematics."></textarea><button class="btn btn-dark btn-sm" style="margin-top:.8rem">Post update</button>
         ${ups.map((u) => `<div class="update"><small>${fmtDate(u.created)}</small><p>${esc(u.body)}</p></div>`).join('')}</form>
+      ${suggestions.length ? `<div class="panel"><h3>Suggested mentors</h3><p class="muted">Ranked by shared career field (from the student's story), LGA, preferred level and free places.</p>
+        ${suggestions.map((m) => `<form method="post" action="/admin/applications/${a.id}/mentor" class="match"><input type="hidden" name="mentor_id" value="${m.id}">
+          <div><b>${esc(m.name)}</b> <small>${esc(m.skills)}</small><span>${esc(m.why)} · ${m.load}/${m.cap} mentees</span></div><button class="btn btn-dark btn-sm">Assign</button></form>`).join('')}</div>` : ''}
       ${sponsors.length ? `<div class="panel"><h3>Sponsors</h3><ul class="past">${sponsors.map((s) => `<li>${esc(s.name)} (${esc(s.email)}) · ${naira(s.amount)} ${s.frequency}</li>`).join('')}</ul></div>` : ''}
     </div></div>`));
 });
@@ -131,6 +139,11 @@ router.post('/applications/:id', (req, res) => {
     .run(STATUSES.includes(b.status) ? b.status : 'Received', b.mentor_id ? Number(b.mentor_id) : null, clip(b.admin_note, 1000),
       b.sponsor_wanted ? 1 : 0, b.sponsored ? 1 : 0, clip(b.public_alias, 40), clip(b.public_blurb, 600), id);
   back(res, 'applications/' + id, 'Saved.');
+});
+router.post('/applications/:id/mentor', (req, res) => {
+  const id = Number(req.params.id), m = db.prepare("SELECT id,name FROM people WHERE id=? AND kind='mentor'").get(Number(req.body.mentor_id));
+  if (m) db.prepare('UPDATE applications SET mentor_id=?, updated=CURRENT_TIMESTAMP WHERE id=?').run(m.id, id);
+  back(res, req.body.back === 'matching' ? 'matching' : 'applications/' + id, m ? `Paired with ${m.name}.` : 'Mentor not found.');
 });
 router.post('/applications/:id/update', (req, res) => {
   const id = Number(req.params.id);
@@ -247,8 +260,8 @@ router.post('/events/:id/delete', (req, res) => {
 router.get('/people', (req, res) => {
   const rows = db.prepare('SELECT * FROM people ORDER BY created DESC').all();
   res.send(page(req, 'people', `<h1>Volunteers, mentors &amp; partners</h1><nav class="filters"><a href="/admin/people.csv">Export CSV</a></nav>
-  <table class="tbl"><thead><tr><th>Type</th><th>Name</th><th>Contact</th><th>Skills / organisation</th><th>Note</th><th>Joined</th></tr></thead><tbody>
-  ${rows.map((p) => `<tr><td><span class="chip">${esc(p.kind)}</span></td><td>${esc(p.name)}</td><td>${esc(p.phone)}<br><small>${esc(p.email)}</small></td><td>${esc(p.skills || p.organisation)}</td><td>${esc(p.message)}</td><td>${fmtDate(p.created)}</td></tr>`).join('') || '<tr><td colspan="6">No sign-ups yet.</td></tr>'}</tbody></table>`));
+  <table class="tbl"><thead><tr><th>Type</th><th>Name</th><th>Contact</th><th>Skills / organisation</th><th>LGA</th><th>Note</th><th>Joined</th></tr></thead><tbody>
+  ${rows.map((p) => `<tr><td><span class="chip">${esc(p.kind)}</span></td><td>${esc(p.name)}</td><td>${esc(p.phone)}<br><small>${esc(p.email)}</small></td><td>${esc(p.skills || p.organisation)}${p.kind === 'mentor' ? `<br><small>${F.menteeCount(p.id)}/${p.capacity || 2} mentees${p.pref_level ? ' · prefers ' + esc(p.pref_level) : ''}</small>` : ''}</td><td>${esc(p.lga)}</td><td>${esc(p.message)}</td><td>${fmtDate(p.created)}</td></tr>`).join('') || '<tr><td colspan="7">No sign-ups yet.</td></tr>'}</tbody></table>`));
 });
 router.get('/people.csv', (req, res) => csv(res, 'people.csv', db.prepare('SELECT kind,name,email,phone,organisation,skills,message,created FROM people').all()));
 
@@ -265,12 +278,32 @@ router.post('/hours/:id/delete', (req, res) => { db.prepare('DELETE FROM volunte
 // ---------- tributes ----------
 router.get('/tributes', (req, res) => {
   const rows = db.prepare('SELECT * FROM tributes ORDER BY approved, created DESC').all();
-  res.send(page(req, 'tributes', `<h1>Legacy wall tributes</h1>${rows.map((x) => `<div class="panel"><p style="white-space:pre-wrap">${esc(x.message)}</p><p><b>${esc(x.name)}</b> ${esc(x.relation)} · ${fmtDate(x.created)}</p>
+  res.send(page(req, 'tributes', `<h1>Legacy wall tributes</h1>${rows.map((x) => `<div class="panel">${x.photo ? `<img class="tribute-photo" src="${x.photo.startsWith('private:') ? `/admin/tributes/${x.id}/photo` : esc(x.photo)}" alt="">` : ''}<p style="white-space:pre-wrap">${esc(x.message)}</p><p><b>${esc(x.name)}</b> ${esc(x.relation)} · ${fmtDate(x.created)}</p>
     ${x.approved ? '<span class="chip">Live</span>' : `<form method="post" action="/admin/tributes/${x.id}/approve" class="inline"><button class="btn btn-dark btn-sm">Approve</button></form>`}
     <form method="post" action="/admin/tributes/${x.id}/delete" class="inline" onsubmit="return confirm('Delete tribute?')"><button class="btn btn-outline btn-sm">Delete</button></form></div>`).join('') || '<div class="empty">No tributes yet.</div>'}`));
 });
-router.post('/tributes/:id/approve', (req, res) => { db.prepare('UPDATE tributes SET approved=1 WHERE id=?').run(Number(req.params.id)); back(res, 'tributes', 'Tribute is now live.'); });
-router.post('/tributes/:id/delete', (req, res) => { db.prepare('DELETE FROM tributes WHERE id=?').run(Number(req.params.id)); back(res, 'tributes', 'Deleted.'); });
+const privatePhoto = (t) => { const [, file, mime] = String(t?.photo || '').split(':'); return t?.photo?.startsWith('private:') ? { file: path.join(PRIVATE_UPLOADS, path.basename(file)), mime } : null; };
+router.get('/tributes/:id/photo', (req, res, next) => {
+  const ph = privatePhoto(db.prepare('SELECT photo FROM tributes WHERE id=?').get(Number(req.params.id)));
+  if (!ph || !fs.existsSync(ph.file)) return next();
+  res.type(ph.mime || 'image/jpeg').sendFile(ph.file);
+});
+router.post('/tributes/:id/approve', (req, res) => {
+  const t = db.prepare('SELECT * FROM tributes WHERE id=?').get(Number(req.params.id)), ph = privatePhoto(t);
+  let photo = t?.photo || null;
+  if (ph && fs.existsSync(ph.file)) { // move the photo into the public media folder only now
+    const name = crypto.randomBytes(8).toString('hex') + (EXT[ph.mime] || '.jpg');
+    fs.renameSync(ph.file, path.join(MEDIA, name)); photo = '/media/' + name;
+  } else if (ph) photo = null;
+  db.prepare('UPDATE tributes SET approved=1, photo=? WHERE id=?').run(photo, Number(req.params.id));
+  back(res, 'tributes', 'Tribute is now live.');
+});
+router.post('/tributes/:id/delete', (req, res) => {
+  const ph = privatePhoto(db.prepare('SELECT photo FROM tributes WHERE id=?').get(Number(req.params.id)));
+  if (ph) fs.unlink(ph.file, () => {});
+  db.prepare('DELETE FROM tributes WHERE id=?').run(Number(req.params.id));
+  back(res, 'tributes', 'Deleted.');
+});
 
 // ---------- messages ----------
 router.get('/messages', (req, res) => {
@@ -287,10 +320,12 @@ router.get('/impact', (req, res) => {
   res.send(page(req, 'impact', `<h1>Impact counters &amp; map</h1><p class="muted">Counters only appear on the site once at least one is above zero. Use real figures from your records.</p>
   <form class="panel" method="post" action="/admin/impact/stats"><div class="fields">${stats.map((s) => `<div><label>${esc(s.label)}<input type="number" min="0" name="v_${esc(s.key)}" value="${s.value}"></label></div>`).join('')}</div><button class="btn btn-dark btn-sm">Save counters</button></form>
   <h2>Communities on the map</h2>
-  <form class="panel" method="post" action="/admin/impact/places"><div class="fields"><div><label>Community name<input name="name" required placeholder="e.g. Amassoma, Southern Ijaw"></label></div><div><label>What we did<input name="note" placeholder="e.g. Flood relief, Oct 2027"></label></div>
+  <form class="panel" method="post" action="/admin/impact/places"><div class="fields"><div><label>Community name<input name="name" required placeholder="e.g. Amassoma, Southern Ijaw"></label></div><div><label>What we did<input name="note" placeholder="e.g. 120 relief packs, Oct 2027"></label></div>
+  <div><label>Type of work<select name="category">${PLACE_CATS.map((c) => `<option>${c}</option>`).join('')}</select></label></div>
+  <div><label>LGA<select name="lga"><option value="">Select…</option>${LGAS.map((l) => `<option>${l}</option>`).join('')}</select></label></div>
   <div><label>Latitude<input name="lat" required type="number" step="any" placeholder="4.9267"></label></div><div><label>Longitude<input name="lng" required type="number" step="any" placeholder="6.2676"></label></div></div>
   <p class="muted">Tip: in Google Maps, right-click a place to copy its coordinates.</p><button class="btn btn-dark btn-sm">Add to map</button></form>
-  <table class="tbl"><tbody>${places.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.note)}</td><td>${p.lat}, ${p.lng}</td><td><form method="post" action="/admin/impact/places/${p.id}/delete" class="inline"><button class="linkbtn">Remove</button></form></td></tr>`).join('')}</tbody></table>`));
+  <table class="tbl"><tbody>${places.map((p) => `<tr><td>${esc(p.name)}</td><td><span class="chip">${esc(p.category)}</span> ${esc(p.lga)}</td><td>${esc(p.note)}</td><td>${p.lat}, ${p.lng}</td><td><form method="post" action="/admin/impact/places/${p.id}/delete" class="inline"><button class="linkbtn">Remove</button></form></td></tr>`).join('')}</tbody></table>`));
 });
 router.post('/impact/stats', (req, res) => {
   for (const s of db.prepare('SELECT key FROM stats').all()) {
@@ -302,7 +337,8 @@ router.post('/impact/stats', (req, res) => {
 router.post('/impact/places', (req, res) => {
   const lat = Number(req.body.lat), lng = Number(req.body.lng);
   if (!clip(req.body.name) || !(lat >= -90 && lat <= 90) || !(lng >= -180 && lng <= 180)) return back(res, 'impact', 'Name and valid coordinates are required.');
-  db.prepare('INSERT INTO places (name,lat,lng,note) VALUES (?,?,?,?)').run(clip(req.body.name, 120), lat, lng, clip(req.body.note, 200));
+  db.prepare('INSERT INTO places (name,lat,lng,note,category,lga) VALUES (?,?,?,?,?,?)').run(clip(req.body.name, 120), lat, lng, clip(req.body.note, 200),
+    PLACE_CATS.includes(req.body.category) ? req.body.category : 'Education', LGAS.includes(req.body.lga) ? req.body.lga : null);
   back(res, 'impact', 'Added to map.');
 });
 router.post('/impact/places/:id/delete', (req, res) => { db.prepare('DELETE FROM places WHERE id=?').run(Number(req.params.id)); back(res, 'impact'); });
@@ -345,6 +381,131 @@ router.post('/users/:id/reset', (req, res) => {
   db.prepare('UPDATE users SET pass_hash=? WHERE id=?').run(hashPassword(pw), Number(req.params.id));
   db.prepare("DELETE FROM sessions WHERE user_id=? AND kind='user'").run(Number(req.params.id));
   back(res, 'users', `Temporary password: ${pw}. Ask them to sign in and keep it safe.`);
+});
+
+// ---------- mentor matching overview ----------
+router.get('/matching', (req, res) => {
+  const scholars = db.prepare("SELECT * FROM applications WHERE status IN ('Shortlisted','Interview','Awarded') AND mentor_id IS NULL ORDER BY updated DESC").all();
+  const paired = db.prepare("SELECT a.ref, a.name, a.level, p.name mentor, p.skills FROM applications a JOIN people p ON p.id=a.mentor_id ORDER BY a.updated DESC").all();
+  const mentors = db.prepare("SELECT * FROM people WHERE kind='mentor' ORDER BY name").all();
+  res.send(page(req, 'matching', `<h1>Mentor matching</h1>
+  <p class="muted">Students who are shortlisted, at interview or awarded, without a mentor yet. Suggestions use the career field in their story, LGA, preferred level and each mentor's free places.</p>
+  ${scholars.length ? scholars.map((a) => { const sug = F.suggestMentors(a, 2); return `<div class="panel"><p><a href="/admin/applications/${a.id}"><b>${esc(a.name)}</b></a> · ${esc(a.level)} · ${esc(a.lga)} · <span class="chip">${esc(a.status)}</span>
+    ${F.fieldsIn(a.story + ' ' + a.school).length ? `<br><small>Interests: ${esc(F.fieldsIn(a.story + ' ' + a.school).join(', '))}</small>` : ''}</p>
+    ${sug.length ? sug.map((m) => `<form method="post" action="/admin/applications/${a.id}/mentor" class="match"><input type="hidden" name="mentor_id" value="${m.id}"><input type="hidden" name="back" value="matching">
+      <div><b>${esc(m.name)}</b> <small>${esc(m.skills)}</small><span>${esc(m.why)} · ${m.load}/${m.cap} mentees</span></div><button class="btn btn-dark btn-sm">Assign</button></form>`).join('') : '<p class="muted">No mentor with free places. <a href="/get-involved#mentor" target="_blank">Recruit mentors</a>.</p>'}</div>`; }).join('')
+    : '<div class="empty">Every eligible student has a mentor.</div>'}
+  <h2>Mentors (${mentors.length})</h2><table class="tbl"><thead><tr><th>Mentor</th><th>Field</th><th>LGA</th><th>Mentees</th></tr></thead><tbody>
+  ${mentors.map((m) => `<tr><td>${esc(m.name)}<br><small>${esc(m.phone)}</small></td><td>${esc(m.skills)}<br><small>${esc(F.fieldsIn(m.skills).join(', '))}</small></td><td>${esc(m.lga)}</td><td>${F.menteeCount(m.id)} / ${m.capacity || 2}</td></tr>`).join('') || '<tr><td colspan="4">No mentors yet.</td></tr>'}</tbody></table>
+  ${paired.length ? `<h2>Current pairs</h2><table class="tbl"><tbody>${paired.map((x) => `<tr><td>${esc(x.name)} <small>${esc(x.ref)}</small></td><td>${esc(x.level)}</td><td>🌱 ${esc(x.mentor)} <small>${esc(x.skills)}</small></td></tr>`).join('')}</tbody></table>` : ''}`));
+});
+
+// ---------- WhatsApp alerts ----------
+router.get('/alerts', (req, res) => {
+  const subs = db.prepare('SELECT lga, COUNT(*) n FROM alert_subscribers WHERE active=1 GROUP BY lga ORDER BY n DESC').all();
+  const total = subs.reduce((a, b) => a + b.n, 0);
+  const alerts = db.prepare('SELECT * FROM alerts ORDER BY id DESC LIMIT 20').all();
+  const view = req.query.view ? db.prepare('SELECT * FROM alerts WHERE id=?').get(Number(req.query.view)) : null;
+  const recips = view ? F.alertRecipients(view.lga) : [];
+  const text = view ? F.alertText(view) : '';
+  res.send(page(req, 'alerts', `<h1>WhatsApp alerts</h1>
+  <div class="dash-stats"><div><b>${total}</b><span>Active subscribers</span></div>${subs.slice(0, 5).map((x) => `<div><b>${x.n}</b><span>${esc(x.lga || 'All of Bayelsa')}</span></div>`).join('')}</div>
+  ${view ? `<div class="panel"><h3>Broadcast: ${esc(view.title)}</h3><p class="muted">${recips.length} subscriber${recips.length === 1 ? '' : 's'}${view.lga ? ' in ' + esc(view.lga) + ' (plus those who chose all of Bayelsa)' : ''}.</p>
+    <textarea readonly id="alert-text" rows="6">${esc(text)}</textarea>
+    <div class="send-actions">
+      <button type="button" class="btn btn-outline btn-sm" data-copy="#alert-text">Copy text</button>
+      ${config.whatsappChannel ? `<a class="btn btn-gold btn-sm" href="${esc(config.whatsappChannel)}" target="_blank" rel="noopener">Open our channel to post it</a>` : ''}
+      <a class="btn btn-outline btn-sm" href="/admin/alerts/${view.id}/numbers.csv">Numbers (CSV) for a WhatsApp Business broadcast list</a>
+      ${F.waApiReady() ? `<form method="post" action="/admin/alerts/${view.id}/send" class="inline" onsubmit="return confirm('Send to ${recips.length} subscribers now?')"><button class="btn btn-dark btn-sm">Send automatically to ${recips.length}</button></form>` : ''}
+    </div>
+    ${F.waApiReady() ? `<p class="muted">Sent: ${view.sent} · Failed: ${view.failed} (refresh to update)</p>` : '<p class="muted">Automatic sending is off. Add WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID and an approved template (WHATSAPP_TEMPLATE) to send from here. Until then, post to your channel, or send one by one below.</p>'}
+    <details><summary><b>Send one by one</b> (opens WhatsApp with the message ready)</summary><ul class="past">${recips.slice(0, 300).map((r) => `<li><a href="https://wa.me/${esc(r.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${esc(r.name || 'Subscriber')} · +${esc(r.phone)}</a></li>`).join('')}</ul></details>
+  </div>` : ''}
+  <form class="panel" method="post" action="/admin/alerts"><h3>New alert</h3><div class="fields">
+    <div class="full"><label>Headline<input name="title" required maxlength="100" placeholder="e.g. Flood warning for Southern Ijaw"></label></div>
+    <div class="full"><label>Message<textarea name="body" required maxlength="900" placeholder="What is happening, where to go for help, and when."></textarea></label></div>
+    <div><label>Type<select name="level"><option value="urgent">⚠️ Urgent (flood warning)</option><option value="info">📢 Update (relief, outreach)</option></select></label></div>
+    <div><label>Area<select name="lga"><option value="">All of Bayelsa</option>${LGAS.map((l) => `<option>${l}</option>`).join('')}</select></label></div>
+    <div class="full"><label class="check"><input type="checkbox" name="on_site" value="1" checked> Also show as a banner across the website (for 14 days)</label></div>
+  </div><button class="btn btn-dark btn-sm">Create alert</button></form>
+  <h2>Past alerts</h2><table class="tbl"><tbody>${alerts.map((x) => `<tr><td>${x.level === 'urgent' ? '⚠️' : '📢'} ${esc(x.title)}</td><td>${esc(x.lga || 'All')}</td><td>${fmtDate(x.created)}</td><td><a href="/admin/alerts?view=${x.id}">Broadcast</a>${x.on_site ? ` · <form method="post" action="/admin/alerts/${x.id}/hide" class="inline"><button class="linkbtn">Remove banner</button></form>` : ''}</td></tr>`).join('') || '<tr><td>No alerts yet.</td></tr>'}</tbody></table>
+  <p style="margin-top:1rem"><a href="/admin/alerts/subscribers.csv">Export all subscribers (CSV)</a> · Public sign-up page: <a href="/alerts" target="_blank">/alerts</a></p>`));
+});
+router.post('/alerts', (req, res) => {
+  const b = req.body;
+  if (!clip(b.title) || !clip(b.body)) return back(res, 'alerts', 'Headline and message are required.');
+  const r = db.prepare('INSERT INTO alerts (title,body,level,lga,on_site) VALUES (?,?,?,?,?)').run(clip(b.title, 100), clip(b.body, 900),
+    b.level === 'urgent' ? 'urgent' : 'info', LGAS.includes(b.lga) ? b.lga : null, b.on_site ? 1 : 0);
+  flash(res, 'Alert created. Now broadcast it.');
+  res.redirect('/admin/alerts?view=' + r.lastInsertRowid);
+});
+router.post('/alerts/:id/send', (req, res) => {
+  const id = Number(req.params.id);
+  if (!F.waApiReady()) return back(res, 'alerts?view=' + id, 'Automatic sending is not configured.');
+  F.broadcast(id).catch((e) => console.error('[broadcast]', e.message)); // runs in the background
+  flash(res, 'Sending has started. Refresh to see progress.');
+  res.redirect('/admin/alerts?view=' + id);
+});
+router.post('/alerts/:id/hide', (req, res) => { db.prepare('UPDATE alerts SET on_site=0 WHERE id=?').run(Number(req.params.id)); back(res, 'alerts', 'Banner removed.'); });
+router.get('/alerts/:id/numbers.csv', (req, res) => {
+  const a = db.prepare('SELECT lga FROM alerts WHERE id=?').get(Number(req.params.id));
+  csv(res, 'alert-numbers.csv', F.alertRecipients(a?.lga).map((r) => ({ name: r.name, phone: r.phone })));
+});
+router.get('/alerts/subscribers.csv', (req, res) => csv(res, 'alert-subscribers.csv', db.prepare("SELECT name, phone, lga, active, created FROM alert_subscribers").all()));
+
+// ---------- appeal performance ----------
+router.get('/analytics', (req, res) => {
+  const days = [7, 30, 90, 365].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
+  const since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+  const views = (p) => db.prepare('SELECT COALESCE(SUM(views),0) n FROM page_views WHERE path=? AND day>=?').get(p, since).n;
+  const camps = db.prepare('SELECT * FROM campaigns ORDER BY featured DESC, id').all().map((c) => {
+    const g = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM donations WHERE campaign_id=? AND status='success' AND substr(paid_at,1,10)>=?").get(c.id, since);
+    const v = views('/campaigns/' + c.slug);
+    return { ...c, v, n: g.n, s: g.s };
+  });
+  const bySource = db.prepare(`SELECT source, SUM(views) v FROM page_views WHERE day>=? AND source<>'This website' GROUP BY source ORDER BY v DESC`).all(since);
+  const giftsBySource = Object.fromEntries(db.prepare("SELECT COALESCE(source,'Direct') source, COUNT(*) n, SUM(amount) s FROM donations WHERE status='success' AND substr(paid_at,1,10)>=? GROUP BY 1").all(since).map((r) => [r.source, r]));
+  const allSources = [...new Set([...bySource.map((x) => x.source), ...Object.keys(giftsBySource)])];
+  const pages = db.prepare('SELECT path, SUM(views) v FROM page_views WHERE day>=? GROUP BY path ORDER BY v DESC').all(since);
+  const daily = db.prepare('SELECT day, SUM(views) v FROM page_views WHERE day>=? GROUP BY day ORDER BY day').all(since);
+  const maxV = Math.max(1, ...daily.map((d) => d.v));
+  const pct = (a, b) => (b ? ((a / b) * 100).toFixed(1) + '%' : '-');
+  res.send(page(req, 'analytics', `<h1>Appeal performance</h1>
+  <p class="muted">Which appeals and channels bring donors. Counted on this server without cookies or personal data. Share links from campaign pages are tagged automatically; add <code>?utm_source=sms</code> (or radio, church, flyer…) to links you share elsewhere.</p>
+  <nav class="filters">${[7, 30, 90, 365].map((d) => `<a href="?days=${d}"${d === days ? ' class="on"' : ''}>Last ${d} days</a>`).join('')}</nav>
+  ${daily.length ? `<div class="panel"><h3>Visits to key pages per day</h3><div class="spark" role="img" aria-label="Daily visits">${daily.map((d) => `<span style="height:${Math.max(4, (d.v / maxV) * 100)}%" title="${esc(d.day)}: ${d.v}"></span>`).join('')}</div></div>` : ''}
+  <div class="panel"><h3>By appeal</h3><table class="tbl"><thead><tr><th>Appeal</th><th>Page views</th><th>Gifts</th><th>Raised</th><th>Conversion (gifts ÷ views)</th></tr></thead><tbody>
+  ${camps.map((c) => `<tr><td>${esc(c.title)}${c.featured ? ' <span class="chip chip-gold">Featured</span>' : ''}</td><td>${c.v}</td><td>${c.n}</td><td>${naira(c.s)}</td><td>${pct(c.n, c.v)}</td></tr>`).join('')}</tbody></table>
+  <p class="muted" style="margin-top:.6rem">Views count the appeal's own page. Gifts include those made from the general donate page.</p></div>
+  <div class="panel"><h3>By channel</h3><table class="tbl"><thead><tr><th>Where visitors came from</th><th>Visits</th><th>Gifts</th><th>Raised</th></tr></thead><tbody>
+  ${allSources.map((src) => { const v = bySource.find((x) => x.source === src)?.v || 0, g = giftsBySource[src] || { n: 0, s: 0 }; return `<tr><td>${esc(src)}</td><td>${v}</td><td>${g.n}</td><td>${naira(g.s)}</td></tr>`; }).join('') || '<tr><td colspan="4">No visits recorded yet.</td></tr>'}</tbody></table></div>
+  <div class="panel"><h3>Pages</h3><table class="tbl"><tbody>${pages.map((x) => `<tr><td>${esc(x.path)}</td><td>${x.v}</td></tr>`).join('') || '<tr><td>No data yet.</td></tr>'}</tbody></table>
+  <p class="muted" style="margin-top:.6rem">For more detail, add PLAUSIBLE_DOMAIN or GA_MEASUREMENT_ID: donations are reported to them as conversion events with the appeal name.</p></div>`));
+});
+
+// ---------- languages ----------
+router.get('/languages', (req, res) => {
+  const saved = {}; for (const r of db.prepare('SELECT * FROM translations').all()) (saved[r.lang] ||= {})[r.key] = r.value;
+  const hint = { greeting: { ijo: 'e.g. Doo! (please confirm with a native speaker)' } };
+  res.send(page(req, 'languages', `<h1>Languages</h1>
+  <p class="muted">Edit the Pidgin and Ijaw (Izon) text for the main headings. Leave a box empty to use the default. The Ijaw option appears on the site once the <b>hero_title</b> row has Ijaw text, so please have a native Izon speaker write and check these.</p>
+  <form method="post" action="/admin/languages"><table class="tbl lang-tbl"><thead><tr><th>Text</th><th>English</th><th>Pidgin</th><th>Izon (Ijaw)</th></tr></thead><tbody>
+  ${LANG_KEYS.map((k) => `<tr><td><code>${k}</code></td><td>${T.en[k]}</td>
+    <td><textarea name="pcm__${k}" rows="2" placeholder="${esc(T.pcm[k] || '')}">${esc(saved.pcm?.[k])}</textarea></td>
+    <td><textarea name="ijo__${k}" rows="2" placeholder="${esc(hint[k]?.ijo || '')}">${esc(saved.ijo?.[k])}</textarea></td></tr>`).join('')}
+  </tbody></table><p style="margin-top:1rem"><button class="btn btn-dark">Save translations</button></p></form>
+  <p class="muted">Tip: in <code>hero_title</code>, wrap the highlighted word in &lt;em&gt;…&lt;/em&gt;.</p>`));
+});
+router.post('/languages', (req, res) => {
+  const put = db.prepare('INSERT INTO translations (lang,key,value) VALUES (?,?,?) ON CONFLICT(lang,key) DO UPDATE SET value=excluded.value');
+  const del = db.prepare('DELETE FROM translations WHERE lang=? AND key=?');
+  for (const lang of ['pcm', 'ijo']) for (const k of LANG_KEYS) {
+    const v = clip(req.body[`${lang}__${k}`], 600);
+    // only <em> is allowed (for the highlighted headline word); everything else is escaped
+    if (v) put.run(lang, k, esc(v).replace(/&lt;(\/?)em&gt;/g, '<$1em>')); else del.run(lang, k);
+  }
+  resetTranslations();
+  back(res, 'languages', 'Translations saved.');
 });
 
 module.exports = router;
