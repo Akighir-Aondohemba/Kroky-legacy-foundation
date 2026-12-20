@@ -50,7 +50,7 @@
       label();
     }));
     label();
-    document.getElementById('donateForm').addEventListener('submit', () => { btn.disabled = true; btn.textContent = 'Redirecting to secure payment…'; });
+    if (!document.body.dataset.static) document.getElementById('donateForm').addEventListener('submit', () => { btn.disabled = true; btn.textContent = 'Redirecting to secure payment…'; });
   }
 
   // Impact map (Leaflet + OpenStreetMap)
@@ -71,5 +71,51 @@
       if (pts.length > 1) m.fitBounds(pts, { padding: [40, 40] });
     };
     init();
+  }
+
+  // Pre-select the fund from links like donate?campaign=flood-relief (needed on the static site)
+  const fundSel = document.getElementById('d-fund'), qs = new URLSearchParams(location.search);
+  if (fundSel && qs.get('campaign') && [...fundSel.options].some((o) => o.value === qs.get('campaign'))) fundSel.value = qs.get('campaign');
+
+  // ---------- Static site (GitHub Pages): no server, so forms hand off to WhatsApp or email ----------
+  const B = document.body.dataset;
+  if (B.static) {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'send-dialog';
+    dlg.innerHTML = '<h3>Send your message</h3><p>Your details are ready. Choose how to send them to the Foundation, then press send in the app that opens.</p><pre></pre><div class="send-actions"><a class="btn btn-gold wa-send" target="_blank" rel="noopener">Send on WhatsApp</a><a class="btn btn-dark mail-send">Send by email</a></div><button type="button" class="linkbtn close">Cancel</button>';
+    document.body.append(dlg);
+    dlg.querySelector('.close').onclick = () => dlg.close();
+    const labelOf = (el) => {
+      const l = el.id && document.querySelector(`label[for="${el.id}"]`) || el.closest('label');
+      if (!l) return el.placeholder || el.name;
+      const c = l.cloneNode(true); c.querySelectorAll('input,select,textarea,a').forEach((x) => x.remove());
+      return c.textContent.replace(/\s+/g, ' ').replace(/\(.*?\)/g, '').trim();
+    };
+    document.querySelectorAll('form').forEach((f) => f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (f.classList.contains('lang')) return;
+      const title = (f.querySelector('h3') || document.querySelector('h1') || {}).textContent || 'Enquiry';
+      const lines = [];
+      if (f.id === 'donateForm') {
+        const amt = Number(f.amount.value || 0).toLocaleString('en-NG');
+        const freq = (f.querySelector('input[name=frequency]:checked') || {}).value === 'monthly' ? ' every month' : '';
+        lines.push(`I would like to give ₦${amt}${freq} to: ${f.campaign.selectedOptions[0].text}.`, `Name: ${f.name.value}`, `Email: ${f.email.value}`);
+        if (f.anonymous && f.anonymous.checked) lines.push('Please list my gift as anonymous.');
+        lines.push('Please send me the bank details to complete my gift.');
+      } else {
+        f.querySelectorAll('input,select,textarea').forEach((el) => {
+          if (['hidden', 'submit', 'file'].includes(el.type) || el.classList.contains('hp') || !el.name) return;
+          if (el.type === 'checkbox') { if (el.checked && el.name !== 'consent') lines.push('✔ ' + labelOf(el)); return; }
+          if (el.value.trim()) lines.push(`${labelOf(el)}: ${el.value.trim()}`);
+        });
+        if (f.querySelector('input[name=consent]:checked')) lines.push('I confirm this information is true and agree to the privacy policy.');
+        if (f.enctype === 'multipart/form-data') lines.push('I will send my supporting document in this chat.');
+      }
+      const text = `Hello Mr Ororowa Ebiowe Legacy Foundation,\n\n${title.trim()}\n${lines.join('\n')}`;
+      dlg.querySelector('pre').textContent = text;
+      dlg.querySelector('.wa-send').href = `https://wa.me/${B.wa}?text=${encodeURIComponent(text)}`;
+      dlg.querySelector('.mail-send').href = `mailto:${B.email}?subject=${encodeURIComponent(title.trim())}&body=${encodeURIComponent(text)}`;
+      dlg.showModal();
+    }, true));
   }
 })();

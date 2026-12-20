@@ -78,6 +78,25 @@ All settings are listed in `.env.example`.
 
 ---
 
+## GitHub Pages (free static version)
+
+GitHub Pages can only host fixed files, so it runs a **static copy** of the public website:
+- All public pages, stories, campaigns and events are included, with English text.
+- Forms (contact, scholarship, volunteer, tributes, RSVPs, donations) open **WhatsApp or email** with the details already filled in. Donations are completed by bank transfer.
+- Not available without a server: card payments, accounts, the application tracker, document uploads, the Pidgin switch and the staff dashboard.
+
+To publish changes:
+
+```bash
+npm run export
+```
+
+This writes the site to `dist/`. Copy the contents of `dist/` to the `gh-pages` branch and push; Pages serves that branch.
+To include content edited in a running copy of the full app, set `DATA_DIR` to that app's data folder before exporting.
+For a custom domain, set `BASE_PATH=` (empty) and `SITE_URL=https://your-domain.org`, then add the domain in the repository's Settings → Pages.
+
+---
+
 ## Deploying
 
 The app needs a host that runs Node.js and has a **persistent disk** for `DATA_DIR`.

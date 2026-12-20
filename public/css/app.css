@@ -237,3 +237,10 @@ body.admin .news,body.admin .wa,body.admin .appeal{display:none}
 /* Generic card (forms already had this; divs now match) */
 .panel{background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:clamp(1.3rem,3vw,2rem)}
 .panel .tbl{background:#fff}
+
+/* Static site: send-by-WhatsApp/email dialog */
+.send-dialog{margin:auto;border:0;border-radius:24px;padding:2rem;max-width:520px;width:92vw;box-shadow:var(--shadow);background:var(--paper);color:var(--ink)}
+.send-dialog::backdrop{background:rgba(10,42,38,.55)}
+.send-dialog p{color:var(--muted);margin:.5rem 0 1rem}
+.send-dialog pre{white-space:pre-wrap;font-family:var(--sans);font-size:.88rem;background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:1rem;max-height:220px;overflow:auto}
+.send-actions{display:flex;gap:.7rem;flex-wrap:wrap;margin:1.2rem 0 .8rem}

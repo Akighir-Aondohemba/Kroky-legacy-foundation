@@ -17,6 +17,8 @@ const config = {
   whatsappChannel: process.env.WHATSAPP_CHANNEL_URL || '',
   plausibleDomain: process.env.PLAUSIBLE_DOMAIN || '',
   gaId: process.env.GA_MEASUREMENT_ID || '',
+  // Set by the GitHub Pages export: no server, so forms hand off to WhatsApp or email.
+  staticMode: process.env.STATIC_EXPORT === '1',
   social: {
     facebook: process.env.FACEBOOK_URL || '', instagram: process.env.INSTAGRAM_URL || '',
     x: process.env.X_URL || '', youtube: process.env.YOUTUBE_URL || '',
@@ -155,18 +157,18 @@ function layout(req, { title, description, body, active = '', head = '', bodyCla
 <link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/app.css">
 ${head}${analytics}
 </head>
-<body class="${esc(bodyClass)}">
+<body class="${esc(bodyClass)}"${config.staticMode ? ` data-static="1" data-wa="${esc(config.phone.replace(/\D/g, ''))}" data-email="${esc(config.email)}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
 ${featured ? `<div class="appeal" role="region" aria-label="Current appeal">🌊 ${L('appeal')} <a href="/campaigns/${esc(featured.slug)}">${L('appeal_cta')}</a></div>` : ''}
 <header>
   <nav class="nav wrap" aria-label="Main">
     <a href="/" class="brand" aria-label="${esc(config.orgName)}, home">${logo}<span class="brand-name">Ororowa Ebiowe<small>Legacy Foundation</small></span></a>
     <ul id="menu">${nav.map(([h, k, a]) => `<li><a href="${h}"${active === a ? ' aria-current="page"' : ''}>${L(k)}</a></li>`).join('')}
-      <li class="menu-extra"><a href="${req.user ? '/account' : '/account/login'}">${req.user ? L('account') : L('signin')}</a></li></ul>
+      ${config.staticMode ? '' : `<li class="menu-extra"><a href="${req.user ? '/account' : '/account/login'}">${req.user ? L('account') : L('signin')}</a></li>`}</ul>
     <div class="nav-cta">
-      <form method="post" action="/lang" class="lang"><input type="hidden" name="back" value="${esc(req.originalUrl)}">
+      ${config.staticMode ? '' : `<form method="post" action="/lang" class="lang"><input type="hidden" name="back" value="${esc(req.originalUrl)}">
         <button name="lang" value="${req.lang === 'pcm' ? 'en' : 'pcm'}" title="Change language">${req.lang === 'pcm' ? 'English' : 'Pidgin'}</button></form>
-      <a href="${req.user ? '/account' : '/account/login'}" class="acct" aria-label="${req.user ? L('account') : L('signin')}" title="${req.user ? L('account') : L('signin')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>
+      <a href="${req.user ? '/account' : '/account/login'}" class="acct" aria-label="${req.user ? L('account') : L('signin')}" title="${req.user ? L('account') : L('signin')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>`}
       <a href="/donate" class="btn btn-gold">${L('donate')}</a>
       <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
     </div>
@@ -194,10 +196,10 @@ ${body}
         ${config.whatsappChannel ? `<p style="margin-top:1rem"><a class="wa-channel" href="${esc(config.whatsappChannel)}" target="_blank" rel="noopener">Follow our WhatsApp channel for flood alerts →</a></p>` : ''}
       </div>
       <div><h4>Explore</h4><ul><li><a href="/about">Our story</a></li><li><a href="/legacy">Legacy wall</a></li><li><a href="/programmes">Programmes</a></li><li><a href="/stories">Stories</a></li><li><a href="/impact">Impact map</a></li><li><a href="/transparency">Transparency hub</a></li></ul></div>
-      <div><h4>Act</h4><ul><li><a href="/donate">Donate</a></li><li><a href="/sponsor">Sponsor a student</a></li><li><a href="/scholarships">Apply for a scholarship</a></li><li><a href="/scholarships/track">Track an application</a></li><li><a href="/get-involved">Volunteer or mentor</a></li><li><a href="/events">Events</a></li></ul></div>
+      <div><h4>Act</h4><ul><li><a href="/donate">Donate</a></li><li><a href="/sponsor">Sponsor a student</a></li><li><a href="/scholarships">Apply for a scholarship</a></li>${config.staticMode ? '' : '<li><a href="/scholarships/track">Track an application</a></li>'}<li><a href="/get-involved">Volunteer or mentor</a></li><li><a href="/events">Events</a></li></ul></div>
       <div><h4>Registration</h4><ul><li>CAC IT No. 9970709</li><li>Incorporated Trustee</li><li>Registered 28 Oct 2026</li><li>Yenagoa, Bayelsa State</li></ul></div>
     </div>
-    <div class="legal"><span>© ${new Date().getFullYear()} ${esc(config.orgName)}. All rights reserved.</span><span><a href="/privacy">Privacy policy</a> · <a href="/safeguarding">Safeguarding policy</a> · <a href="/admin">Staff</a></span></div>
+    <div class="legal"><span>© ${new Date().getFullYear()} ${esc(config.orgName)}. All rights reserved.</span><span><a href="/privacy">Privacy policy</a> · <a href="/safeguarding">Safeguarding policy</a>${config.staticMode ? '' : ' · <a href="/admin">Staff</a>'}</span></div>
   </div>
 </footer>
 <a class="wa" href="https://wa.me/${esc(config.phone.replace(/\D/g, ''))}?text=${encodeURIComponent('Hello ' + config.orgName)}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">

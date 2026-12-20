@@ -32,9 +32,9 @@ function campaignCard(c, big = false) {
   return `<article class="camp${big ? ' camp-big' : ''}">
     <h3><a href="/campaigns/${esc(c.slug)}">${esc(c.title)}</a></h3>
     <p>${esc(c.summary)}</p>
-    ${pct !== null ? `<div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${pct}% of goal"><span style="width:${pct}%"></span></div>
+    ${pct !== null && config.staticMode ? `<div class="bar-meta">Goal: <b>${naira(c.goal)}</b></div>` : pct !== null ? `<div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${pct}% of goal"><span style="width:${pct}%"></span></div>
       <div class="bar-meta"><b>${naira(r.s)}</b> raised of ${naira(c.goal)} <span>${pct}%</span></div>`
-      : `<div class="bar-meta"><b>${naira(r.s)}</b> raised · ${r.n} gift${r.n === 1 ? '' : 's'}</div>`}
+      : config.staticMode ? '' : `<div class="bar-meta"><b>${naira(r.s)}</b> raised · ${r.n} gift${r.n === 1 ? '' : 's'}</div>`}
     <a class="btn btn-dark btn-sm" href="/donate?campaign=${esc(c.slug)}">Give to this</a>
   </article>`;
 }
@@ -292,7 +292,7 @@ function donateForm(req, { campaign, student }) {
       <div class="full"><label class="check"><input type="checkbox" name="anonymous" value="1"> Show my gift as anonymous</label></div>
     </div>
     <button class="btn btn-gold" type="submit" id="donateBtn">Donate ₦10,000</button>
-    ${pay.live() ? '<p class="secure">🔒 Secure payment by Paystack: card, bank transfer or USSD.</p>' : '<p class="secure demo">Demo mode: no money is taken until a Paystack key is added.</p>'}
+    ${config.staticMode ? '<p class="secure">You\'ll be connected with our team on WhatsApp or email to complete your gift by bank transfer.</p>' : pay.live() ? '<p class="secure">🔒 Secure payment by Paystack: card, bank transfer or USSD.</p>' : '<p class="secure demo">Demo mode: no money is taken until a Paystack key is added.</p>'}
     ${(config.stripeLink || config.paypalLink) ? `<p class="intl">Giving from abroad? ${config.stripeLink ? `<a href="${esc(config.stripeLink)}" target="_blank" rel="noopener">Pay by card (USD/GBP)</a>` : ''}${config.stripeLink && config.paypalLink ? ' · ' : ''}${config.paypalLink ? `<a href="${esc(config.paypalLink)}" target="_blank" rel="noopener">PayPal</a>` : ''}</p>` : ''}
     <div class="bank"><strong>Prefer bank transfer?</strong> Account name: ${esc(config.orgName)} · Bank: ${config.bankName ? esc(config.bankName) : '<em>[add BANK_NAME]</em>'} · Account no.: ${config.bankAccount ? esc(config.bankAccount) : '<em>[add BANK_ACCOUNT]</em>'}</div>
   </form>`;
@@ -367,11 +367,11 @@ ${pageHead('Scholarships', 'Is your education being held back by money?', 'We su
   <div class="reveal">
     <ol class="steps">
       <li><span class="n">1</span><div><b>Apply online</b><span>Fill the form and upload a supporting document. You'll get a reference number.</span></div></li>
-      <li><span class="n">2</span><div><b>Track your application</b><span>Check your status any time with your reference and phone number.</span></div></li>
+      <li><span class="n">2</span><div>${config.staticMode ? '<b>Send your documents</b><span>After you submit, send your school result or admission letter to us on WhatsApp.</span>' : '<b>Track your application</b><span>Check your status any time with your reference and phone number.</span>'}</div></li>
       <li><span class="n">3</span><div><b>Interview</b><span>Shortlisted applicants meet our selection panel.</span></div></li>
       <li><span class="n">4</span><div><b>Award &amp; mentorship</b><span>Scholars receive support and are paired with a mentor.</span></div></li>
     </ol>
-    <a class="btn btn-outline" href="/scholarships/track">Track an existing application</a>
+    ${config.staticMode ? '' : '<a class="btn btn-outline" href="/scholarships/track">Track an existing application</a>'}
     <div class="note">Staff: set the application window, eligibility rules and levels supported on this page before launch.</div>
   </div>
   <form class="panel reveal" method="post" action="/scholarships" enctype="multipart/form-data">
@@ -384,7 +384,7 @@ ${pageHead('Scholarships', 'Is your education being held back by money?', 'We su
       <div><label for="s-lga">Local Government Area</label><select id="s-lga" name="lga" required><option value="">Select…</option>${opts(LGAS)}</select></div>
       <div class="full"><label for="s-school">School / Institution</label><input id="s-school" name="school" required maxlength="150"></div>
       <div class="full"><label for="s-story">Tell us your story</label><textarea id="s-story" name="story" required maxlength="3000" placeholder="Your circumstances, your goals and how support would help you."></textarea></div>
-      <div class="full"><label for="s-doc">Supporting document (optional): school result, admission letter or ID. PDF, JPG or PNG, max 5MB</label><input id="s-doc" name="document" type="file" accept=".pdf,.jpg,.jpeg,.png"></div>
+      ${config.staticMode ? '' : `<div class="full"><label for="s-doc">Supporting document (optional): school result, admission letter or ID. PDF, JPG or PNG, max 5MB</label><input id="s-doc" name="document" type="file" accept=".pdf,.jpg,.jpeg,.png"></div>`}
       <div class="full"><label class="check"><input type="checkbox" required name="consent" value="1"> I confirm this information is true, and I agree to the Foundation using it to assess my application (<a href="/privacy">privacy policy</a>). If I am under 18, my parent or guardian agrees.</label></div>
     </div>
     <div class="form-foot"><span>Your details are kept private.</span><button class="btn btn-dark" type="submit">Submit application</button></div>
@@ -443,7 +443,7 @@ ${pageHead('Sponsor a student', 'Walk with one student through their school year
     <p class="chips"><span class="chip">${esc(k.level)}</span><span class="chip">${esc(k.lga)}</span></p><p>${esc(k.public_blurb)}</p>
     <a class="btn btn-gold btn-sm" href="/donate?campaign=scholarships&student=${k.id}">Sponsor ${esc(k.public_alias)}</a></article>`).join('')}</div>`
     : `<div class="empty">All our current scholars are sponsored. Thank you! You can still give to the <a href="/donate?campaign=scholarships">Scholarships fund</a> to support the next intake.</div>`}
-  <div class="how3 reveal"><div><b>1. Choose</b>Pick a student whose story moves you.</div><div><b>2. Give</b>Once, or monthly so support never stops.</div><div><b>3. Follow</b>Sign in to see termly updates on their progress.</div></div>
+  <div class="how3 reveal"><div><b>1. Choose</b>Pick a student whose story moves you.</div><div><b>2. Give</b>Once, or monthly so support never stops.</div><div><b>3. Follow</b>${config.staticMode ? 'We send you termly updates on their progress.' : 'Sign in to see termly updates on their progress.'}</div></div>
 </div></section>` }));
 });
 
@@ -546,7 +546,7 @@ router.get('/get-involved', (req, res) => {
   res.send(layout(req, { title: 'Get Involved', active: 'involved', body: `
 ${pageHead('Get involved', 'There\'s a place for you here.', 'Volunteer at outreach days, mentor a scholar, or partner with us as an organisation.')}
 <section style="padding-top:2rem"><div class="wrap involve-grid">
-  ${form('volunteer', '🤝 Volunteer', 'Help at outreach days, tutoring, health talks and relief distribution. Create an account to log your hours and download a volunteer certificate.',
+  ${form('volunteer', '🤝 Volunteer', 'Help at outreach days, tutoring, health talks and relief distribution. ' + (config.staticMode ? 'Our coordinator will add you to the volunteer list.' : 'Create an account to log your hours and download a volunteer certificate.'),
     '<div class="full"><label>Skills or interests<input name="skills" placeholder="e.g. teaching, first aid, logistics, photography"></label></div>')}
   ${form('mentor', '🌱 Become a mentor', 'Professionals give a few hours a month to guide a scholar. We match you by field and location.',
     '<div class="full"><label>Your profession / field<input name="skills" required placeholder="e.g. Engineering, Medicine, Law"></label></div>')}

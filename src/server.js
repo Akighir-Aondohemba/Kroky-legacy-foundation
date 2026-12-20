@@ -76,4 +76,5 @@ app.use((err, req, res, next) => {
 // Clear expired sessions daily
 setInterval(() => db.prepare('DELETE FROM sessions WHERE expires < ?').run(Date.now()), 864e5).unref();
 
-app.listen(config.port, () => console.log(`Foundation site running at ${config.baseUrl} (payments: ${pay.live() ? 'LIVE' : 'demo'})`));
+module.exports = app;
+if (require.main === module) app.listen(config.port, () => console.log(`Foundation site running at ${config.baseUrl} (payments: ${pay.live() ? 'LIVE' : 'demo'})`));
