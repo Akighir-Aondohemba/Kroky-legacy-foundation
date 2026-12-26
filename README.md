@@ -45,7 +45,7 @@ Until a Paystack key is added, donations run in **demo mode**: they are recorded
 | `/contact` | Contact form, map and FAQ |
 | `/privacy`, `/safeguarding` | Policy templates (NDPA 2023), to be reviewed by a lawyer |
 
-Also: an **English / Nigerian Pidgin** language switch, a newsletter sign-up, a WhatsApp chat button, an optional WhatsApp channel link, optional Plausible or Google Analytics, a sitemap and robots.txt.
+Also: a newsletter sign-up, a WhatsApp chat button, an optional WhatsApp channel link, optional Plausible or Google Analytics, a sitemap and robots.txt.
 
 ### Phase 3 features
 | Feature | Where | Notes |
@@ -54,7 +54,6 @@ Also: an **English / Nigerian Pidgin** language switch, a newsletter sign-up, a 
 | Donor dashboard | `/account` | Giving history, receipts, **yearly giving statement**, sponsored-student updates, latest stories |
 | Impact map | `/impact` | Pins coloured by type of work (education, flood relief, health, youth, culture), filters, LGA count. Add pins in Admin → Impact & map |
 | Volunteer portal | `/account`, `/events` | One-click sign-up for outreach days that need volunteers, hour logging, approval, certificate |
-| Languages | Language menu | English, Pidgin and **Izon (Ijaw)**. Edit text in Admin → Languages. Izon appears once its headline is filled in by a native speaker |
 | Legacy wall | `/legacy` | Tributes with an optional photo, which stays private until approved |
 | Mentor matching | Admin → Mentor matching | Mentors give field, LGA, preferred level and capacity. Suggestions are ranked by career field found in the student's story, LGA, level and free places. One-click assign. Students see their mentor on the tracker |
 | WhatsApp alerts | `/alerts`, Admin → WhatsApp alerts | Opt-in sign-up by LGA, STOP/unsubscribe, a site-wide banner for 14 days, an alert archive, copy-to-channel, a CSV for WhatsApp Business broadcast lists, one-by-one wa.me links, and optional **automatic sending** through the WhatsApp Cloud API |
@@ -86,7 +85,7 @@ Overview counts, plus:
 2. **Domain and email**: buy a domain (for example, from a `.org.ng` or `.org` registrar), set `BASE_URL`, and create `info@` and `scholarships@` addresses, then update `CONTACT_EMAIL`.
 3. **Content**: add the portrait as `public/img/patriarch.jpg`, write the biography in `src/public.js` (search for "Content to add"), set the bank details, the scholarship criteria and the social media links.
 4. **Admin password**: set a long, unique `ADMIN_PASSWORD`. If it is missing, a temporary one is printed in the server log at every start.
-5. **Legal review** of the privacy and safeguarding policies, and **native-speaker review** of the Pidgin text (in `src/lib.js`).
+5. **Legal review** of the privacy and safeguarding policies.
 6. **Backups**: back up the `DATA_DIR` folder (database and uploads) regularly.
 
 All settings are listed in `.env.example`.
@@ -98,7 +97,7 @@ All settings are listed in `.env.example`.
 GitHub Pages can only host fixed files, so it runs a **static copy** of the public website:
 - All public pages, stories, campaigns and events are included, with English text.
 - Forms (contact, scholarship, volunteer, tributes, RSVPs, donations) open **WhatsApp or email** with the details already filled in. Donations are completed by bank transfer.
-- Not available without a server: card payments, accounts, the application tracker, document uploads, the Pidgin switch and the staff dashboard.
+- Not available without a server: card payments, accounts, the application tracker, document uploads and the staff dashboard.
 
 To publish changes:
 
@@ -127,7 +126,7 @@ The app needs a host that runs Node.js and has a **persistent disk** for `DATA_D
 ```
 src/server.js     app setup, security headers, cross-site protection, webhook
 src/db.js         database schema and first-run data (facts from the CAC documents only)
-src/lib.js        settings, layout, language strings, sessions, helpers
+src/lib.js        settings, layout, site text, sessions, helpers
 src/public.js     public pages
 src/account.js    donor / volunteer / mentor accounts
 src/admin.js      staff dashboard

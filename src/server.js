@@ -50,7 +50,7 @@ app.use('/media', express.static(path.join(DATA_DIR, 'media'), { maxAge: '30d' }
 
 app.use((req, res, next) => {
   loadSession(req);
-  req.lang = ['pcm', 'ijo'].includes(req.cookies.lang) ? req.cookies.lang : 'en';
+  req.lang = 'en';
   if (req.cookies.flash) { try { req.flash = JSON.parse(req.cookies.flash); } catch {} res.clearCookie('flash'); }
   next();
 });

@@ -9,7 +9,6 @@ The facts on the site come from the CAC Certificate of Incorporation, the Consti
 All suggested features are now built into the platform (see README.md), except for these items, which need action from the Foundation:
 - **Live payments**: built. Add your Paystack key after business verification.
 - **Custom domain and email**: buy the domain and set `BASE_URL` and `CONTACT_EMAIL`.
-- **Izon (Ijaw) text**: the language option is built. A native speaker enters the text in Admin → Languages, and it appears on the site once the main headline is filled in.
 - **Automatic WhatsApp sending**: built. It needs a Meta WhatsApp Business account and an approved template (see README).
 - **Policies**: templates are included and need legal review.
 - **Automatic emails** (receipts, password resets): not included yet. Staff reset passwords from the dashboard.
@@ -78,7 +77,7 @@ The site's look comes from Bayelsa's creeks and rivers. That makes it feel local
 13. **Donor dashboard**: receipts, giving history, impact updates.
 14. **Interactive impact map** of the Bayelsa communities you have reached.
 15. **Volunteer portal**: sign up for specific outreach days, log hours, get certificates.
-16. **Language support**: English plus Nigerian Pidgin and Ijaw greetings and headings, for warmth and local reach.
+16. **Language support**: removed at the Foundation's request. The website is in English only.
 17. **Legacy wall / tribute page**: family and community members share memories of Mr Ororowa Ebiowe. Very fitting for a *legacy* foundation.
 18. **Mentor matching**: professionals sign up and are paired with scholars.
 19. **WhatsApp channel and broadcast** integration for flood alerts and relief updates.

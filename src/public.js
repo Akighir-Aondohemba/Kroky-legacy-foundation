@@ -691,8 +691,9 @@ router.post('/subscribe', (req, res) => {
   else flash(res, 'Please enter a valid email.', 'err');
   res.redirect('back');
 });
+// Old language links: the site is English only now, so clear any saved choice.
 router.post('/lang', (req, res) => {
-  res.cookie('lang', L.availableLangs().includes(req.body.lang) ? req.body.lang : 'en', { maxAge: 365 * 864e5, sameSite: 'lax' });
+  res.clearCookie('lang');
   const back = String(req.body.back || '/');
   res.redirect(back.startsWith('/') && !back.startsWith('//') ? back : '/');
 });

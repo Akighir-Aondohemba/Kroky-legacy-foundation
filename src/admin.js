@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const multer = require('multer');
 const db = require('./db');
 const pay = require('./payments');
-const { config, esc, naira, paras, fmtDate, slugify, clip, layout, flash, safeEqual, startSession, endSession, hashPassword, LANGS, LANG_KEYS, T, resetTranslations } = require('./lib');
+const { config, esc, naira, paras, fmtDate, slugify, clip, layout, flash, safeEqual, startSession, endSession, hashPassword } = require('./lib');
 const F = require('./features');
 const LGAS = ['Brass', 'Ekeremor', 'Kolokuma/Opokuma', 'Nembe', 'Ogbia', 'Sagbama', 'Southern Ijaw', 'Yenagoa', 'Outside Bayelsa'];
 const PLACE_CATS = ['Education', 'Flood relief', 'Health', 'Youth', 'Culture', 'Office'];
@@ -28,7 +28,7 @@ const STATUSES = ['Received', 'Under review', 'Shortlisted', 'Interview', 'Award
 const TABS = [['', 'Overview'], ['applications', 'Scholarships'], ['donations', 'Donations'], ['campaigns', 'Campaigns'], ['posts', 'Stories'],
   ['events', 'Events'], ['people', 'Volunteers & partners'], ['hours', 'Hours'], ['tributes', 'Tributes'], ['messages', 'Messages'],
   ['impact', 'Impact & map'], ['documents', 'Documents'], ['subscribers', 'Subscribers'], ['users', 'Accounts'],
-  ['matching', 'Mentor matching'], ['alerts', 'WhatsApp alerts'], ['analytics', 'Appeal performance'], ['languages', 'Languages']];
+  ['matching', 'Mentor matching'], ['alerts', 'WhatsApp alerts'], ['analytics', 'Appeal performance']];
 
 const back = (res, tab, msg) => { if (msg) flash(res, msg); res.redirect('/admin/' + tab); };
 const sel = (list, v) => list.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
@@ -481,31 +481,6 @@ router.get('/analytics', (req, res) => {
   ${allSources.map((src) => { const v = bySource.find((x) => x.source === src)?.v || 0, g = giftsBySource[src] || { n: 0, s: 0 }; return `<tr><td>${esc(src)}</td><td>${v}</td><td>${g.n}</td><td>${naira(g.s)}</td></tr>`; }).join('') || '<tr><td colspan="4">No visits recorded yet.</td></tr>'}</tbody></table></div>
   <div class="panel"><h3>Pages</h3><table class="tbl"><tbody>${pages.map((x) => `<tr><td>${esc(x.path)}</td><td>${x.v}</td></tr>`).join('') || '<tr><td>No data yet.</td></tr>'}</tbody></table>
   <p class="muted" style="margin-top:.6rem">For more detail, add PLAUSIBLE_DOMAIN or GA_MEASUREMENT_ID: donations are reported to them as conversion events with the appeal name.</p></div>`));
-});
-
-// ---------- languages ----------
-router.get('/languages', (req, res) => {
-  const saved = {}; for (const r of db.prepare('SELECT * FROM translations').all()) (saved[r.lang] ||= {})[r.key] = r.value;
-  const hint = { greeting: { ijo: 'e.g. Doo! (please confirm with a native speaker)' } };
-  res.send(page(req, 'languages', `<h1>Languages</h1>
-  <p class="muted">Edit the Pidgin and Ijaw (Izon) text for the main headings. Leave a box empty to use the default. The Ijaw option appears on the site once the <b>hero_title</b> row has Ijaw text, so please have a native Izon speaker write and check these.</p>
-  <form method="post" action="/admin/languages"><table class="tbl lang-tbl"><thead><tr><th>Text</th><th>English</th><th>Pidgin</th><th>Izon (Ijaw)</th></tr></thead><tbody>
-  ${LANG_KEYS.map((k) => `<tr><td><code>${k}</code></td><td>${T.en[k]}</td>
-    <td><textarea name="pcm__${k}" rows="2" placeholder="${esc(T.pcm[k] || '')}">${esc(saved.pcm?.[k])}</textarea></td>
-    <td><textarea name="ijo__${k}" rows="2" placeholder="${esc(hint[k]?.ijo || '')}">${esc(saved.ijo?.[k])}</textarea></td></tr>`).join('')}
-  </tbody></table><p style="margin-top:1rem"><button class="btn btn-dark">Save translations</button></p></form>
-  <p class="muted">Tip: in <code>hero_title</code>, wrap the highlighted word in &lt;em&gt;…&lt;/em&gt;.</p>`));
-});
-router.post('/languages', (req, res) => {
-  const put = db.prepare('INSERT INTO translations (lang,key,value) VALUES (?,?,?) ON CONFLICT(lang,key) DO UPDATE SET value=excluded.value');
-  const del = db.prepare('DELETE FROM translations WHERE lang=? AND key=?');
-  for (const lang of ['pcm', 'ijo']) for (const k of LANG_KEYS) {
-    const v = clip(req.body[`${lang}__${k}`], 600);
-    // only <em> is allowed (for the highlighted headline word); everything else is escaped
-    if (v) put.run(lang, k, esc(v).replace(/&lt;(\/?)em&gt;/g, '<$1em>')); else del.run(lang, k);
-  }
-  resetTranslations();
-  back(res, 'languages', 'Translations saved.');
 });
 
 module.exports = router;

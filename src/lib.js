@@ -99,8 +99,7 @@ function loadSession(req) {
 // Flash messages via a short-lived cookie
 function flash(res, msg, type = 'ok') { res.cookie('flash', JSON.stringify({ msg, type }), { maxAge: 15000, sameSite: 'lax', httpOnly: true }); }
 
-// ---------------- Language (English / Nigerian Pidgin) ----------------
-// Pidgin strings should be reviewed by a native speaker before launch.
+// ---------------- Site text (English) ----------------
 const T = {
   en: {
     nav_story: 'Our Story', nav_programmes: 'Programmes', nav_scholarships: 'Scholarships', nav_stories: 'Stories',
@@ -117,42 +116,9 @@ const T = {
     h_alerts: 'Get flood alerts and relief updates on WhatsApp.', alerts_cta: 'Get WhatsApp alerts',
     footer_tag: 'A not-for-profit, non-political organisation providing educational and humanitarian support to the less privileged.',
   },
-  pcm: {
-    nav_story: 'Our Story', nav_programmes: 'Wetin We Dey Do', nav_scholarships: 'Scholarship', nav_stories: 'Gist',
-    nav_events: 'Events', nav_impact: 'Impact', nav_transparency: 'How We Dey Use Money', nav_involved: 'Join Us',
-    nav_contact: 'Contact Us', donate: 'Give Support', donate_short: 'Donate', apply: 'Apply', account: 'My Account', signin: 'Enter',
-    hero_title: 'We dey carry di name go front by <em>lifting</em> di next generation.',
-    hero_sub: 'We dey support people wey no get: scholarship and school materials for pikin wey deserve am, health awareness, relief for families wey flood affect, and mentorship for young people.',
-    cta_support: 'Support one student', cta_apply: 'Apply for scholarship',
-    appeal: 'Flood season don come. Help families for Bayelsa riverine communities with relief.', appeal_cta: 'Give to Flood Relief Fund →',
-    news_title: 'Make we dey send you gist of wetin we dey do.', subscribe: 'Join',
-    greeting: 'How far!', h_story: 'Family gratitude wey we turn to opportunity.', h_programmes: 'Five programmes, one purpose.',
-    h_trust: 'How your money dey waka.', h_stories: 'Gist from di Foundation.', h_events: 'Come join us for our next events.',
-    h_involved: 'Space dey for you here.', h_legacy: 'Memories of Mr Ororowa Ebiowe.', h_donate: 'Your support dey keep pikin for school.',
-    h_alerts: 'Get flood alert and relief update for WhatsApp.', alerts_cta: 'Get WhatsApp alert',
-    footer_tag: 'We be non-profit, non-political organisation wey dey support people wey no get, for education and humanitarian matter.',
-  },
 };
-// Ijaw (Izon) text is entered by staff in /admin/languages with a native speaker; there are no built-in guesses.
-T.ijo = {};
-const LANGS = { en: 'English', pcm: 'Pidgin', ijo: 'Izon' };
-const LANG_KEYS = Object.keys(T.en);
-let overrides = null; // cached staff translations: { lang: { key: value } }
-function loadOverrides() {
-  overrides = { en: {}, pcm: {}, ijo: {} };
-  for (const r of db.prepare('SELECT lang,key,value FROM translations').all()) if (overrides[r.lang]) overrides[r.lang][r.key] = r.value;
-}
-function resetTranslations() { overrides = null; }
-// A language is offered once its main headline exists (Ijaw only after staff add it).
-function availableLangs() {
-  if (!overrides) loadOverrides();
-  return Object.keys(LANGS).filter((l) => l === 'en' || (overrides[l].hero_title || T[l].hero_title));
-}
-const t = (req, k) => {
-  if (!overrides) loadOverrides();
-  const l = req.lang || 'en';
-  return overrides[l]?.[k] || T[l]?.[k] || overrides.en[k] || T.en[k] || k;
-};
+// The website is English only.
+const t = (req, k) => T.en[k] || k;
 
 // ---------------- Layout ----------------
 const icons = {
@@ -187,7 +153,7 @@ function layout(req, { title, description, body, active = '', head = '', bodyCla
   const featured = db.prepare('SELECT slug FROM campaigns WHERE featured=1 AND active=1 LIMIT 1').get();
   const pageTitle = title ? `${title} | ${config.orgName}` : `${config.orgName} | Education & Humanitarian Support, Bayelsa`;
   return `<!DOCTYPE html>
-<html lang="${{ pcm: 'pcm', ijo: 'ijo' }[req.lang] || 'en'}">
+<html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(pageTitle)}</title>
@@ -210,8 +176,7 @@ ${featured ? `<div class="appeal" role="region" aria-label="Current appeal">🌊
     <ul id="menu">${nav.map(([h, k, a]) => `<li><a href="${h}"${active === a ? ' aria-current="page"' : ''}>${L(k)}</a></li>`).join('')}
       ${config.staticMode ? '' : `<li class="menu-extra"><a href="${req.user ? '/account' : '/account/login'}">${req.user ? L('account') : L('signin')}</a></li>`}</ul>
     <div class="nav-cta">
-      ${config.staticMode ? '' : `${availableLangs().length > 1 ? `<details class="langdd"><summary aria-label="Language: ${LANGS[req.lang] || 'English'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg>${{ en: 'EN', pcm: 'PCM', ijo: 'IZN' }[req.lang] || 'EN'}</summary>
-        <form method="post" action="/lang" class="lang" aria-label="Language"><input type="hidden" name="back" value="${esc(req.originalUrl)}">${availableLangs().map((l) => `<button name="lang" value="${l}"${l === (req.lang || 'en') ? ' aria-pressed="true"' : ''}>${LANGS[l]}</button>`).join('')}</form></details>` : ''}
+      ${config.staticMode ? '' : `
       <a href="${req.user ? '/account' : '/account/login'}" class="acct" aria-label="${req.user ? L('account') : L('signin')}" title="${req.user ? L('account') : L('signin')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>`}
       <a href="/donate" class="btn btn-gold nav-donate"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>${L('donate_short')}</a>
       <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
@@ -260,5 +225,5 @@ module.exports = {
   asset,
   config, esc, naira, paras, fmtDate, slugify, code, digits, clip, isEmail,
   hashPassword, checkPassword, safeEqual, startSession, endSession, loadSession, flash,
-  layout, pageHead, icon, t, LANGS, LANG_KEYS, T, availableLangs, resetTranslations,
+  layout, pageHead, icon, t, T,
 };
