@@ -371,7 +371,7 @@ ${pageHead(ok ? 'Thank you' : 'Almost there', ok ? `Thank you, ${esc(String(d.na
 router.get('/receipt/:ref', (req, res, next) => {
   const d = db.prepare("SELECT d.*, c.title campaign FROM donations d LEFT JOIN campaigns c ON c.id=d.campaign_id WHERE d.ref=? AND d.status='success'").get(req.params.ref);
   if (!d) return next();
-  res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt ${esc(d.ref)}</title><link rel="stylesheet" href="/css/print.css"></head><body>
+  res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt ${esc(d.ref)}</title><link rel="stylesheet" href="${L.asset('/css/print.css')}"></head><body>
 <div class="doc"><header><div><h1>Donation Receipt</h1><p>${esc(config.orgName)}<br>CAC IT No. 9970709<br>${esc(config.address)}</p></div><div class="seal">OELF</div></header>
 <table><tr><th>Receipt no.</th><td>${esc(d.ref)}</td></tr><tr><th>Date</th><td>${fmtDate(d.paid_at)}</td></tr><tr><th>Received from</th><td>${esc(d.name)} (${esc(d.email)})</td></tr>
 <tr><th>Amount</th><td><b>${naira(d.amount)}</b>${d.frequency === 'monthly' ? ' (monthly gift)' : ''}</td></tr><tr><th>Directed to</th><td>${esc(d.campaign || 'General fund')}</td></tr>

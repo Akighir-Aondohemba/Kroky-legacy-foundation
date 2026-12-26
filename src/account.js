@@ -1,7 +1,7 @@
 // Accounts for donors, sponsors, volunteers and mentors (one account type; the dashboard shows what applies).
 const express = require('express');
 const db = require('./db');
-const { config, esc, naira, paras, fmtDate, clip, isEmail, layout, pageHead, flash, hashPassword, checkPassword, startSession, endSession } = require('./lib');
+const { config, esc, naira, paras, fmtDate, clip, isEmail, layout, pageHead, flash, hashPassword, checkPassword, startSession, endSession, asset } = require('./lib');
 
 const router = express.Router();
 const need = (req, res, next) => (req.user ? next() : res.redirect('/account/login'));
@@ -116,7 +116,7 @@ router.get('/statement/:year', need, (req, res) => {
     WHERE d.email=? COLLATE NOCASE AND d.status='success' AND substr(d.paid_at,1,4)=? ORDER BY d.paid_at`).all(req.user.email, y);
   if (!gifts.length) return res.redirect('/account');
   const total = gifts.reduce((a, g) => a + g.amount, 0);
-  res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${y} Giving Statement</title><link rel="stylesheet" href="/css/print.css"></head><body>
+  res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${y} Giving Statement</title><link rel="stylesheet" href="${asset('/css/print.css')}"></head><body>
 <div class="doc"><header><div><h1>${y} Giving Statement</h1><p>${esc(config.orgName)}<br>CAC IT No. 9970709<br>${esc(config.address)}</p></div><div class="seal">OELF</div></header>
 <p><b>${esc(req.user.name)}</b> (${esc(req.user.email)})</p>
 <table><tr><th>Date</th><th>Receipt</th><th>Fund</th><th>Amount</th></tr>${gifts.map((g) => `<tr><td>${fmtDate(g.paid_at)}</td><td>${esc(g.ref)}</td><td>${esc(g.campaign || 'General')}${g.mode === 'demo' ? ' (demo)' : ''}</td><td>${naira(g.amount)}</td></tr>`).join('')}
@@ -137,7 +137,7 @@ router.post('/hours', need, (req, res) => {
 router.get('/certificate', need, (req, res) => {
   const total = db.prepare('SELECT COALESCE(SUM(hours),0) h FROM volunteer_hours WHERE email=? AND approved=1').get(req.user.email).h;
   if (!total) return res.redirect('/account');
-  res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Volunteer Certificate</title><link rel="stylesheet" href="/css/print.css"></head>
+  res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Volunteer Certificate</title><link rel="stylesheet" href="${asset('/css/print.css')}"></head>
 <body class="cert-body"><div class="cert"><div class="seal">OELF</div><p class="cert-k">Certificate of Volunteer Service</p><p>This certifies that</p><h1>${esc(req.user.name)}</h1>
 <p>has generously given <b>${total} hour${total === 1 ? '' : 's'}</b> of volunteer service to the</p><h2>${esc(config.orgName)}</h2>
 <p>in support of educational and humanitarian work for the less privileged.</p><p class="cert-d">Issued ${fmtDate(new Date().toISOString())} · CAC IT No. 9970709</p>

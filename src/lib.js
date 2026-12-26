@@ -1,4 +1,17 @@
 const crypto = require('node:crypto');
+const fsys = require('node:fs');
+const pathm = require('node:path');
+
+// Version stamp for CSS/JS links, so browsers fetch new styles after every update
+// instead of using an old cached copy.
+const ASSET_V = (() => {
+  const h = crypto.createHash('sha1');
+  for (const f of ['css/site.css', 'css/app.css', 'css/print.css', 'js/app.js']) {
+    try { h.update(fsys.readFileSync(pathm.join(__dirname, '..', 'public', f))); } catch {}
+  }
+  return h.digest('hex').slice(0, 10);
+})();
+const asset = (p) => `${p}?v=${ASSET_V}`;
 const db = require('./db');
 const features = require('./features');
 
@@ -107,7 +120,7 @@ const T = {
   pcm: {
     nav_story: 'Our Story', nav_programmes: 'Wetin We Dey Do', nav_scholarships: 'Scholarship', nav_stories: 'Gist',
     nav_events: 'Events', nav_impact: 'Impact', nav_transparency: 'How We Dey Use Money', nav_involved: 'Join Us',
-    nav_contact: 'Contact Us', donate: 'Give Support', donate_short: 'Give', apply: 'Apply', account: 'My Account', signin: 'Enter',
+    nav_contact: 'Contact Us', donate: 'Give Support', donate_short: 'Donate', apply: 'Apply', account: 'My Account', signin: 'Enter',
     hero_title: 'We dey carry di name go front by <em>lifting</em> di next generation.',
     hero_sub: 'We dey support people wey no get: scholarship and school materials for pikin wey deserve am, health awareness, relief for families wey flood affect, and mentorship for young people.',
     cta_support: 'Support one student', cta_apply: 'Apply for scholarship',
@@ -184,7 +197,7 @@ function layout(req, { title, description, body, active = '', head = '', bodyCla
 <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="${asset('/css/site.css')}"><link rel="stylesheet" href="${asset('/css/app.css')}">
 ${head}${analytics}
 </head>
 <body class="${esc(bodyClass)}"${config.staticMode ? ` data-static="1" data-wa="${esc(config.phone.replace(/\D/g, ''))}" data-email="${esc(config.email)}"` : ''}>
@@ -200,7 +213,7 @@ ${featured ? `<div class="appeal" role="region" aria-label="Current appeal">🌊
       ${config.staticMode ? '' : `${availableLangs().length > 1 ? `<details class="langdd"><summary aria-label="Language: ${LANGS[req.lang] || 'English'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg>${{ en: 'EN', pcm: 'PCM', ijo: 'IZN' }[req.lang] || 'EN'}</summary>
         <form method="post" action="/lang" class="lang" aria-label="Language"><input type="hidden" name="back" value="${esc(req.originalUrl)}">${availableLangs().map((l) => `<button name="lang" value="${l}"${l === (req.lang || 'en') ? ' aria-pressed="true"' : ''}>${LANGS[l]}</button>`).join('')}</form></details>` : ''}
       <a href="${req.user ? '/account' : '/account/login'}" class="acct" aria-label="${req.user ? L('account') : L('signin')}" title="${req.user ? L('account') : L('signin')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>`}
-      <a href="/donate" class="btn btn-gold nav-donate"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span class="nd-long">${L('donate')}</span><span class="nd-short">${L('donate_short')}</span></a>
+      <a href="/donate" class="btn btn-gold nav-donate"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>${L('donate_short')}</a>
       <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
     </div>
   </nav>
@@ -235,7 +248,7 @@ ${body}
 </footer>
 <a class="wa" href="https://wa.me/${esc(config.phone.replace(/\D/g, ''))}?text=${encodeURIComponent('Hello ' + config.orgName)}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
-<script src="/js/app.js" defer></script>
+<script src="${asset('/js/app.js')}" defer></script>
 </body></html>`;
 }
 
@@ -244,6 +257,7 @@ const pageHead = (eyebrow, title, lead = '') => `<section class="page-head"><div
 <div class="waves" aria-hidden="true"><svg viewBox="0 0 1440 80" preserveAspectRatio="none"><path d="M0 40c120-25 240-25 360 0s240 25 360 0 240-25 360 0 240 25 360 0v40H0z" fill="#FBF6EC"/></svg></div></section>`;
 
 module.exports = {
+  asset,
   config, esc, naira, paras, fmtDate, slugify, code, digits, clip, isEmail,
   hashPassword, checkPassword, safeEqual, startSession, endSession, loadSession, flash,
   layout, pageHead, icon, t, LANGS, LANG_KEYS, T, availableLangs, resetTranslations,

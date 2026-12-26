@@ -304,7 +304,8 @@ body.admin .news,body.admin .wa,body.admin .appeal{display:none}
 
 /* Navbar Donate button: compact pill on small screens */
 .nav-donate{white-space:nowrap;flex:none}
-@media (max-width:1240px){.nav-cta .nav-donate{height:46px;padding:0 1.35rem}}
+.nav-cta .nav-donate{height:48px;padding:0 1.4rem;gap:.45rem;font-size:.95rem;box-shadow:0 8px 18px -10px rgba(217,164,65,.9)}
+@media (max-width:1240px){.nav-cta .nav-donate{height:44px;padding:0 1.25rem}}
 .nav-donate svg{width:16px;height:16px;flex:none}
 .nav-cta{flex:none}
 @media (max-width:640px){
@@ -328,6 +329,5 @@ body.admin .news,body.admin .wa,body.admin .appeal{display:none}
   .nav-donate svg{display:none}
   .nav-cta{gap:.3rem}
   .langdd summary{padding:0 .5rem}
+  .nav-cta .nav-donate{padding:0 .75rem}
 }
-.nd-short{display:none}
-@media (max-width:440px){ .nd-long{display:none} .nd-short{display:inline} }
