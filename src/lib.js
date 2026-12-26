@@ -108,7 +108,6 @@ const T = {
     hero_title: 'Carrying a name forward by <em>lifting</em> the next generation.',
     hero_sub: 'We give educational and humanitarian support to the less privileged: scholarships and learning materials for deserving students, health enlightenment, relief for flood-affected families and mentorship for young people.',
     cta_support: 'Support a student', cta_apply: 'Apply for a scholarship',
-    appeal: 'Flood season is here. Help riverine families in Bayelsa with relief supplies.', appeal_cta: 'Give to the Flood Relief Fund →',
     news_title: 'Get stories of impact in your inbox.', subscribe: 'Subscribe',
     greeting: 'Welcome', h_story: 'A family\'s gratitude, turned into opportunity.', h_programmes: 'Five programmes, one purpose.',
     h_trust: 'How your gift travels.', h_stories: 'News from the Foundation.', h_events: 'Join us at our next events.',
@@ -150,7 +149,7 @@ function layout(req, { title, description, body, active = '', head = '', bodyCla
   const s = config.social;
   const socials = [['facebook', 'f'], ['instagram', 'ig'], ['x', 'x'], ['youtube', '▶']].filter(([k]) => s[k])
     .map(([k, l]) => `<a href="${esc(s[k])}" target="_blank" rel="noopener" aria-label="${k}">${l}</a>`).join('');
-  const featured = db.prepare('SELECT slug FROM campaigns WHERE featured=1 AND active=1 LIMIT 1').get();
+  const featured = db.prepare('SELECT slug,title,summary FROM campaigns WHERE featured=1 AND active=1 LIMIT 1').get();
   const pageTitle = title ? `${title} | ${config.orgName}` : `${config.orgName} | Education & Humanitarian Support, Bayelsa`;
   return `<!DOCTYPE html>
 <html lang="en">
@@ -169,7 +168,7 @@ ${head}${analytics}
 <body class="${esc(bodyClass)}"${config.staticMode ? ` data-static="1" data-wa="${esc(config.phone.replace(/\D/g, ''))}" data-email="${esc(config.email)}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
 ${(() => { const al = features.activeAlert(); return al ? `<div class="site-alert site-alert-${esc(al.level)}" role="alert"><b>${al.level === 'urgent' ? '⚠️ ' : '📢 '}${esc(al.title)}</b> <span>${esc(al.body.length > 140 ? al.body.slice(0, 140) + '…' : al.body)}</span> <a href="/alerts">More →</a></div>` : ''; })()}
-${featured ? `<div class="appeal" role="region" aria-label="Current appeal">🌊 ${L('appeal')} <a href="/campaigns/${esc(featured.slug)}">${L('appeal_cta')}</a></div>` : ''}
+${featured ? `<div class="appeal" role="region" aria-label="Current appeal">${featured.slug === 'flood-relief' ? '🌊' : '📣'} <b>${esc(featured.title)}:</b> ${esc(featured.summary)} <a href="/campaigns/${esc(featured.slug)}">Give now →</a></div>` : ''}
 <header>
   <nav class="nav wrap" aria-label="Main">
     <a href="/" class="brand" aria-label="${esc(config.orgName)}, home">${logo}<span class="brand-name">Ororowa Ebiowe<small>Legacy Foundation</small></span></a>

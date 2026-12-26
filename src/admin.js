@@ -171,7 +171,7 @@ router.get('/campaigns', (req, res) => {
     <div class="full"><label>One-line summary<input name="summary" value="${esc(c.summary)}"></label></div>
     <div class="full"><label>Full description<textarea name="body">${esc(c.body)}</textarea></label></div>
     <div><label class="check"><input type="checkbox" name="active" value="1"${c.active ?? 1 ? ' checked' : ''}> Active</label></div>
-    <div><label class="check"><input type="checkbox" name="featured" value="1"${c.featured ? ' checked' : ''}> Featured appeal (top banner and home page)</label></div>
+    <div><label class="check"><input type="checkbox" name="featured" value="1"${c.featured ? ' checked' : ''}> Featured appeal: shows a banner at the top of every page and on the home page. Untick it when the appeal ends.</label></div>
   </div><button class="btn btn-dark btn-sm">${c.id ? 'Save' : 'Create campaign'}</button>${c.id ? ` <a href="/campaigns/${esc(c.slug)}" target="_blank">View page</a>` : ''}</form>`;
   res.send(page(req, 'campaigns', `<h1>Campaigns &amp; funds</h1><p class="muted">Set a goal to show a progress bar. Only one campaign can be featured at a time.</p>
   ${rows.map((c) => `<details class="adm-item"><summary><b>${esc(c.title)}</b> ${c.featured ? '<span class="chip chip-gold">Featured</span>' : ''}${c.active ? '' : ' <span class="chip">Inactive</span>'}</summary>${form(c)}</details>`).join('')}

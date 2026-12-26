@@ -79,12 +79,19 @@ CREATE TABLE IF NOT EXISTS page_views (
   day TEXT NOT NULL, path TEXT NOT NULL, source TEXT NOT NULL, views INTEGER DEFAULT 0, PRIMARY KEY (day, path, source));
 `);
 
+// One-time change: the flood banner used to be on by default. Turn it off once;
+// staff switch a featured appeal on in Admin -> Campaigns when there is a real need.
+if (db.prepare('PRAGMA user_version').get().user_version < 1) {
+  db.exec("UPDATE campaigns SET featured=0 WHERE slug='flood-relief'");
+  db.exec('PRAGMA user_version = 1');
+}
+
 // ---- First-run data: only facts from the CAC documents; everything else is added by staff in /admin ----
 if (!db.prepare('SELECT 1 FROM campaigns LIMIT 1').get()) {
   const c = db.prepare('INSERT INTO campaigns (slug,title,summary,body,goal,featured) VALUES (?,?,?,?,?,?)');
   c.run('general', 'Where it is needed most', 'Flexible support across all our programmes.', 'Your gift goes wherever the need is greatest: scholarships, relief, health and youth programmes.', 0, 0);
   c.run('scholarships', 'Scholarships & Education', 'Keep indigent and deserving students in school.', 'Funds scholarships, educational grants, textbooks, uniforms and other learning materials.', 0, 0);
-  c.run('flood-relief', 'Flood Relief Fund', 'Relief for families affected by flooding in riverine communities.', 'Bayelsa\'s riverine communities face flooding most years. This fund provides food, clean water, essentials and recovery support to affected families.', 0, 1);
+  c.run('flood-relief', 'Flood Relief Fund', 'Relief for families affected by flooding in riverine communities.', 'Bayelsa\'s riverine communities face flooding most years. This fund provides food, clean water, essentials and recovery support to affected families.', 0, 0);
   c.run('health', 'Health Enlightenment', 'Campaigns on good health practices.', 'Funds community and school health talks and hygiene outreach.', 0, 0);
   c.run('youth', 'Youth Leadership & Mentorship', 'Platforms for leadership and disciplined young people.', 'Funds mentorship circles and youth leadership workshops.', 0, 0);
 
