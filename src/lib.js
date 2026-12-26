@@ -92,7 +92,7 @@ const T = {
   en: {
     nav_story: 'Our Story', nav_programmes: 'Programmes', nav_scholarships: 'Scholarships', nav_stories: 'Stories',
     nav_events: 'Events', nav_impact: 'Impact', nav_transparency: 'Transparency', nav_involved: 'Get Involved',
-    nav_contact: 'Contact', donate: 'Donate', apply: 'Apply', account: 'My account', signin: 'Sign in',
+    nav_contact: 'Contact', donate: 'Donate', donate_short: 'Donate', apply: 'Apply', account: 'My account', signin: 'Sign in',
     hero_title: 'Carrying a name forward by <em>lifting</em> the next generation.',
     hero_sub: 'We give educational and humanitarian support to the less privileged: scholarships and learning materials for deserving students, health enlightenment, relief for flood-affected families and mentorship for young people.',
     cta_support: 'Support a student', cta_apply: 'Apply for a scholarship',
@@ -107,7 +107,7 @@ const T = {
   pcm: {
     nav_story: 'Our Story', nav_programmes: 'Wetin We Dey Do', nav_scholarships: 'Scholarship', nav_stories: 'Gist',
     nav_events: 'Events', nav_impact: 'Impact', nav_transparency: 'How We Dey Use Money', nav_involved: 'Join Us',
-    nav_contact: 'Contact Us', donate: 'Give Support', apply: 'Apply', account: 'My Account', signin: 'Enter',
+    nav_contact: 'Contact Us', donate: 'Give Support', donate_short: 'Give', apply: 'Apply', account: 'My Account', signin: 'Enter',
     hero_title: 'We dey carry di name go front by <em>lifting</em> di next generation.',
     hero_sub: 'We dey support people wey no get: scholarship and school materials for pikin wey deserve am, health awareness, relief for families wey flood affect, and mentorship for young people.',
     cta_support: 'Support one student', cta_apply: 'Apply for scholarship',
@@ -200,7 +200,7 @@ ${featured ? `<div class="appeal" role="region" aria-label="Current appeal">🌊
       ${config.staticMode ? '' : `${availableLangs().length > 1 ? `<details class="langdd"><summary aria-label="Language: ${LANGS[req.lang] || 'English'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg>${{ en: 'EN', pcm: 'PCM', ijo: 'IZN' }[req.lang] || 'EN'}</summary>
         <form method="post" action="/lang" class="lang" aria-label="Language"><input type="hidden" name="back" value="${esc(req.originalUrl)}">${availableLangs().map((l) => `<button name="lang" value="${l}"${l === (req.lang || 'en') ? ' aria-pressed="true"' : ''}>${LANGS[l]}</button>`).join('')}</form></details>` : ''}
       <a href="${req.user ? '/account' : '/account/login'}" class="acct" aria-label="${req.user ? L('account') : L('signin')}" title="${req.user ? L('account') : L('signin')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></a>`}
-      <a href="/donate" class="btn btn-gold">${L('donate')}</a>
+      <a href="/donate" class="btn btn-gold nav-donate"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span class="nd-long">${L('donate')}</span><span class="nd-short">${L('donate_short')}</span></a>
       <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
     </div>
   </nav>
