@@ -301,3 +301,33 @@ body.admin .news,body.admin .wa,body.admin .appeal{display:none}
 .langdd summary::after{content:none}
 .langdd summary svg{flex:none}
 @media (max-width:640px){.langdd summary{padding:0 .6rem;gap:.25rem}}
+
+/* Navbar Donate button: compact pill on small screens */
+.nav-donate{white-space:nowrap;flex:none}
+@media (max-width:1240px){.nav-cta .nav-donate{height:46px;padding:0 1.35rem}}
+.nav-donate svg{width:16px;height:16px;flex:none}
+.nav-cta{flex:none}
+@media (max-width:640px){
+  .nav{gap:.6rem}
+  .nav-cta{gap:.45rem}
+  .nav-cta .nav-donate{height:42px;padding:0 1rem;gap:.4rem;font-size:.9rem;box-shadow:0 6px 14px -8px rgba(217,164,65,.9)}
+  .nav-cta .nav-donate:hover{transform:none}
+  .langdd summary{height:42px}
+  .menu-btn{padding:.3rem}
+  .menu-btn span{width:24px}
+}
+@media (max-width:400px){
+  .brand{gap:.5rem}
+  .brand svg{width:38px;height:38px}
+  .brand-name{font-size:.82rem}
+  .brand-name small{font-size:.58rem;letter-spacing:.1em}
+  .nav-cta .nav-donate{padding:0 .85rem;font-size:.85rem}
+  .nav-donate svg{width:14px;height:14px}
+}
+@media (max-width:360px){
+  .nav-donate svg{display:none}
+  .nav-cta{gap:.3rem}
+  .langdd summary{padding:0 .5rem}
+}
+.nd-short{display:none}
+@media (max-width:440px){ .nd-long{display:none} .nd-short{display:inline} }
