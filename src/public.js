@@ -57,7 +57,7 @@ function postCard(p) {
     <div class="post-img"${p.image ? ` style="background-image:url('${esc(p.image)}')"` : ''}>${p.image ? '' : logoMark()}</div>
     <div class="post-body"><span class="chip">${esc(p.category)}</span><h3>${esc(p.title)}</h3><p>${esc(p.excerpt)}</p><small>${fmtDate(p.created)}</small></div></a></article>`;
 }
-const logoMark = () => `<svg viewBox="0 0 48 48" width="70" aria-hidden="true"><circle cx="24" cy="17" r="7" fill="#D9A441"/><path d="M6 29c4-3 8-3 12 0s8 3 12 0 8-3 12 0" stroke="#F2D9A0" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+const logoMark = () => `<svg viewBox="10 14 100 92" width="90" aria-hidden="true"><circle cx="60" cy="30" r="10" fill="#D9A441"/><path d="M60 54C48 45 31 45 18 51l3 24c13-5 27-4 39 3z" fill="#FBF6EC"/><path d="M60 54c12-9 29-9 42-3l-3 24c-13-5-27-4-39 3z" fill="#F2E6CC"/><path d="M60 54v24" stroke="#0E3B36" stroke-width="2"/><path d="M14 80q46 22 92 0q-46 12-92 0z" fill="#D9A441"/><path d="M22 96q9.5-6 19 0t19 0t19 0t19 0" fill="none" stroke="#FBF6EC" stroke-width="4" stroke-linecap="round"/></svg>`;
 
 function eventRow(e, user) {
   const d = new Date(e.starts.replace(' ', 'T'));

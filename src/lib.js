@@ -135,7 +135,7 @@ const icons = {
 };
 const icon = (k, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${icons[k] || ''}</svg>`;
 
-const logo = `<svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#0E3B36"/><circle cx="24" cy="17" r="7" fill="#D9A441"/><path d="M6 29c4-3 8-3 12 0s8 3 12 0 8-3 12 0" stroke="#F2D9A0" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M8 35c4-3 8-3 12 0s8 3 12 0 6-2 8-1" stroke="#1F9A86" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+const logo = `<svg width="58" height="54" viewBox="10 14 100 92" aria-hidden="true"><circle cx="60" cy="30" r="10" fill="#D9A441"/><path d="M60 54C48 45 31 45 18 51l3 24c13-5 27-4 39 3z" fill="#0E3B36"/><path d="M60 54c12-9 29-9 42-3l-3 24c-13-5-27-4-39 3z" fill="#16564F"/><path d="M60 54v24" stroke="#FBF6EC" stroke-width="2"/><path d="M14 80q46 22 92 0q-46 12-92 0z" fill="#B5542D"/><path d="M22 96q9.5-6 19 0t19 0t19 0t19 0" fill="none" stroke="#0E3B36" stroke-width="4" stroke-linecap="round"/></svg>`;
 
 function layout(req, { title, description, body, active = '', head = '', bodyClass = '' }) {
   const L = (k) => t(req, k);
@@ -158,9 +158,9 @@ function layout(req, { title, description, body, active = '', head = '', bodyCla
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(pageTitle)}</title>
 <meta name="description" content="${esc(description || 'Mr Ororowa Ebiowe Legacy Foundation is a registered not-for-profit in Yenagoa, Bayelsa State, Nigeria, providing scholarships, learning materials, health enlightenment, flood relief and youth mentorship.')}">
-<meta property="og:title" content="${esc(pageTitle)}"><meta property="og:type" content="website">
+<meta property="og:title" content="${esc(pageTitle)}"><meta property="og:type" content="website"><meta property="og:image" content="${config.baseUrl}/img/social-card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E3B36">
-<link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/img/logo-badge.svg" type="image/svg+xml"><link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${asset('/css/site.css')}"><link rel="stylesheet" href="${asset('/css/app.css')}">
